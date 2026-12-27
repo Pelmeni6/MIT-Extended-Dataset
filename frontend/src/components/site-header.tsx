@@ -11,7 +11,7 @@ export function SiteHeader() {
               <span className="text-foreground block text-sm font-semibold tracking-[0.18em] sm:text-base">
                 MIT EXTENDED DATASET
               </span>
-              <span className="text-muted-foreground mt-1 block text-[0.65rem] font-medium tracking-[0.22em] uppercase sm:text-xs">
+              <span className="text-muted-foreground mt-1 block text-xs font-medium tracking-[0.22em] uppercase">
                 MIT ADMISSIONS RESEARCH PLATFORM
               </span>
             </Link>

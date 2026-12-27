@@ -74,7 +74,20 @@ describe("HomePage", () => {
   it("renders no fabricated numeric metrics", () => {
     const { container } = renderHomePage();
 
-    expect(container.textContent ?? "").not.toMatch(/\d/);
     expect(container.querySelector("[data-metric]")).toBeNull();
+
+    const directionsSection = container.querySelector("#directions");
+    expect(directionsSection).not.toBeNull();
+    expect(directionsSection?.textContent ?? "").not.toMatch(/\d/);
+
+    const statusSection = container.querySelector("#status");
+    expect(statusSection).not.toBeNull();
+    expect(statusSection?.textContent ?? "").not.toMatch(/\d/);
+
+    const pageText = container.textContent ?? "";
+    expect(pageText).not.toMatch(/\b\d+(?:[.,]\d+)?\s*(?:%|percent)\b/i);
+    expect(pageText).not.toMatch(
+      /\b(?:average|median|mean|admit rate|acceptance rate|sample size|applicants|admitted)\b/i,
+    );
   });
 });

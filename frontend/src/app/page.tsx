@@ -47,7 +47,7 @@ export default function HomePage() {
       <section
         id="overview"
         aria-labelledby="overview-heading"
-        className="border-border/60 from-secondary/30 to-background border-b bg-gradient-to-b"
+        className="border-border/60 from-secondary/30 to-background border-b bg-linear-to-b"
       >
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
           <p className="text-brand text-xs font-semibold tracking-[0.24em] uppercase">
