@@ -104,3 +104,12 @@ def test_invalid_backend_port_is_rejected(monkeypatch: pytest.MonkeyPatch) -> No
 
     with pytest.raises(ValueError):
         Settings()
+
+
+@pytest.mark.parametrize(
+    "cors_origins",
+    ["*", "http://localhost:3000,*", "https://*.example.org"],
+)
+def test_wildcard_cors_origin_is_rejected(cors_origins: str) -> None:
+    with pytest.raises(ValueError, match="wildcard"):
+        Settings(cors_origins=cors_origins)

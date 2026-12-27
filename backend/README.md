@@ -6,12 +6,14 @@ FastAPI-каркас MIT Extended Dataset (Phase 1, P1-T2 и backend-часть 
 
 Из каталога `backend/`:
 
+Для воспроизводимой установки зафиксированного набора пакетов используйте `requirements.lock`:
+
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
 ```
 
-`requirements.txt` фиксирует runtime-зависимости, `requirements-dev.txt` — зависимости для проверок, `requirements.lock` — полный набор установленных версий.
+`requirements.lock` — полный актуальный lock-файл (все прямые и транзитивные зависимости с точными версиями, включая dev-инструменты). `requirements.txt` содержит прямые runtime-зависимости, `requirements-dev.txt` — прямые зависимости для проверок (подключает `requirements.txt`); после изменения прямых зависимостей lock обновляется командой `pip freeze > requirements.lock`.
 
 ## Запуск
 

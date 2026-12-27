@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 
 import pytest
@@ -34,7 +35,12 @@ def test_health_ready_ok(client: TestClient) -> None:
     assert received_urls == [settings.database_url]
 
 
-def test_health_ready_database_error_returns_safe_503(client: TestClient) -> None:
+def test_health_ready_database_error_returns_safe_503(
+    client: TestClient,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.ERROR)
+
     def failing_check(database_url: str) -> None:
         raise RuntimeError(f"could not connect to {database_url}")
 
@@ -48,9 +54,12 @@ def test_health_ready_database_error_returns_safe_503(client: TestClient) -> Non
 
     assert response.status_code == 503
     assert response.json() == {"status": "unavailable", "database": "unavailable"}
-    assert "secret" not in response.text
-    assert "postgresql" not in response.text
+    assert "Database readiness check failed: RuntimeError" in caplog.text
     assert "RuntimeError" not in response.text
+    for text in (response.text, caplog.text):
+        assert "secret" not in text
+        assert "postgresql" not in text
+        assert "could not connect" not in text
 
 
 def test_health_ready_without_database_url_returns_safe_503(client: TestClient) -> None:
