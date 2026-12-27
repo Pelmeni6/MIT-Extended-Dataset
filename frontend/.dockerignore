@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+blob-report
+e2e
+.env
+.env.*
+Dockerfile
+.dockerignore
+npm-debug.log*
+*.log
