@@ -28,6 +28,18 @@ Health endpoints:
 - `GET /health/live` → `200 {"status":"ok"}`
 - `GET /health/ready` → проверяет PostgreSQL через `SELECT 1`; `200 {"status":"ok","database":"ok"}` или `503 {"status":"unavailable","database":"unavailable"}`
 
+## Миграции
+
+Alembic настроен на `DATABASE_URL` из окружения или корневого `.env`. В каталоге `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic heads
+.\.venv\Scripts\python.exe -m alembic upgrade head --sql
+```
+
+Первая ревизия `0001_baseline` пустая: предметные таблицы появятся в Phase 2. При запуске Backend в Docker Compose миграции применяются перед стартом Uvicorn.
+
 ## Проверки
 
 ```powershell
