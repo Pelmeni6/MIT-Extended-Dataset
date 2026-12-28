@@ -5,7 +5,7 @@
 | Дата обновления | 2026-12-28 |
 | Основание | [`Plan.MD`](Plan.MD), [`Spec.MD`](Spec.MD) |
 | Фактический статус и проверки | [`Progress.MD`](Progress.MD) — единственный источник истины о прогрессе |
-| Текущая фаза | Phase 2 — Database завершена; Phase 3 — Data Infrastructure (следующая задача P3-T1) |
+| Текущая фаза | Phase 3 — Data Infrastructure (P3-T1 выполнена; следующая задача P3-T2) |
 | MVP | Не готов; подтверждены 2 из 15 критериев (AC-01, AC-02) |
 
 ## Обзор фаз
@@ -15,7 +15,7 @@
 | Phase 0 — Planning & Audit | Аудит репозитория и планирование | P0-T1…P0-T2 (2) | Завершена | Созданы `Spec.MD`, `Plan.MD`, `Progress.MD` |
 | Phase 1 — Foundation | Запускаемый каркас Frontend + Backend + PostgreSQL + Docker + CI-заготовка | P1-T1…P1-T8 (8) | Завершена | Каркасы, Compose/Dockerfiles, Alembic, инструменты качества, CI и документация готовы; GitHub Actions run `52111903446` — success; AC-01 подтверждён |
 | Phase 2 — Database | Полная схема БД, миграции, ограничения, ER-документ | P2-T1…P2-T7 (7) | Завершена (7/7) | 22 таблицы, 9 enum-типов, миграция `0002_initial_schema`, ограничения/индексы, `DATABASE_SCHEMA.md`; 57 Pytest на PostgreSQL 17.9 локально; AC-02 подтверждён; удалённый CI для `2af4907` не подтверждён (GitHub API `404`) |
-| Phase 3 — Data Infrastructure | Реестр источников, импорт CSV/JSON/HTML/PDF, claims/evidence, Review Queue, дубликаты, официальный импорт MIT | P3-T1…P3-T8 (8) | В работе (0/8) | Следующая задача — P3-T1; реальные источники ещё не проверялись |
+| Phase 3 — Data Infrastructure | Реестр источников, импорт CSV/JSON/HTML/PDF, claims/evidence, Review Queue, дубликаты, официальный импорт MIT | P3-T1…P3-T8 (8) | В работе (1/8) | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs`; 88 Pytest на PostgreSQL 17.9 локально (включая 31 новый P3-T1); следующая задача — P3-T2; реальные источники ещё не проверялись |
 | Phase 4 — Applicant Explorer | API поиска/профиля/сравнения и базовые страницы Explorer/Profile | P4-T1…P4-T6 (6) | Не начата | Ожидает Phase 3 |
 | Phase 5 — Analytics | Аналитические сервисы и API с методологией, `N`, пропусками, экспортом CSV | P5-T1…P5-T7 (7) | Не начата | Ожидает Phase 4 |
 | Phase 6 — Frontend Dashboard | Все страницы, ECharts-визуализации, сравнение, адаптивность, состояния | P6-T1…P6-T8 (8) | Не начата | Ожидает Phase 5 |
@@ -36,5 +36,6 @@
 
 - Локальное окружение без Docker: PostgreSQL-тесты Phase 2 выполнены на временном переносном PostgreSQL 17.9; `compose-smoke` проверяется в CI. Удалённый CI для коммитов Phase 2 не подтверждён: GitHub API репозитория отвечает `404` без аутентификации.
 - Playwright E2E с реальными браузерами пока не запускался; проверена только конфигурация (`npx playwright test --list`).
-- Схема БД Phase 2 готова; API-ресурсы, сбор данных, импорт и аналитика появятся в последующих фазах.
+- Схема БД Phase 2 и admin-контур источников/снимков/аудита P3-T1 готовы; публичные API-ресурсы, автоматический сбор, импорт, Verification Engine, Review Queue и аналитика появятся в последующих задачах/фазах.
+- Административный контур P3-T1: одна роль `admin`, stateless HMAC-токены без серверного отзыва, без rate limiting; сырые снимки хранятся локально в `RAW_STORAGE_DIR`.
 - Worktree Phase 1 оставлены до отдельного согласия на удаление.

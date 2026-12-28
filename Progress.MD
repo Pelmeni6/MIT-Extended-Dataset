@@ -3,12 +3,12 @@
 | Поле | Значение |
 |---|---|
 | Дата обновления | 2026-12-28 |
-| Текущий этап | Phase 2 — Database завершена; Phase 3 — Data Infrastructure в работе (следующая задача P3-T1) |
-| Общий статус | MVP не готов; схема БД, миграции и PostgreSQL-интеграционные тесты Phase 2 работают; бизнес-логики, сбора данных и реальных профилей нет |
-| Выполнено задач | **17 из 53** (Phase 0: 2; Phase 1: 8 — P1-T1…P1-T8; Phase 2: 7 — P2-T1…P2-T7) |
-| Удалённый CI | Последний подтверждённый run — `52111903446` (push `efced3e`): `backend`, `frontend`, `compose-smoke` — **success**. Для Phase 2 (`2af4907`) GitHub API репозитория отвечает `404`; статус удалённого CI не подтверждён |
+| Текущий этап | Phase 3 — Data Infrastructure в работе (P3-T1 выполнена; следующая задача P3-T2) |
+| Общий статус | MVP не готов; схема БД, миграции и PostgreSQL-интеграционные тесты работают; есть защищённый admin-контур источников/снимков/ревизий/аудита; сбора реальных данных, импорта, Verification Engine и публичных API нет |
+| Выполнено задач | **18 из 53** (Phase 0: 2; Phase 1: 8 — P1-T1…P1-T8; Phase 2: 7 — P2-T1…P2-T7; Phase 3: 1 — P3-T1) |
+| Удалённый CI | Последний подтверждённый run — `52111903446` (push `efced3e`): `backend`, `frontend`, `compose-smoke` — **success**. Для коммитов Phase 2 (`2af4907`, `21513aa`) и P3-T1 (`884ae0d`) GitHub API репозитория отвечает `404`; статус удалённого CI не подтверждён |
 | Критерии MVP (AC-01…AC-15) | **2 из 15 подтверждены** (AC-01, AC-02) |
-| Следующая задача | **P3-T1 — реестр источников, сырые документы, admin-доступ** (Phase 3, Data Infrastructure) |
+| Следующая задача | **P3-T2 — Verification Engine** (Phase 3, Data Infrastructure) |
 
 > `Progress.MD` — единственный источник истины о фактическом статусе. `Plan.MD` описывает задачи, `Spec.MD` — целевой результат. Статус «выполнено» ставится только при наличии результата и проведённых проверок.
 
@@ -19,7 +19,7 @@
 | Phase 0 — Planning & Audit | Завершена | P0-T1…T2 | 2/2 | Репозиторий изучен, `Spec.MD`, `Plan.MD`, `Progress.MD` созданы |
 | Phase 1 — Foundation | Завершена | P1-T1…T8 | 8/8 | Каркасы Backend/Frontend, Alembic, Compose/Dockerfiles, инструменты качества, CI и документация; Compose/PostgreSQL проверены в CI run `52111903446` |
 | Phase 2 — Database | Завершена | P2-T1…T7 | 7/7 | 22 таблицы, 9 нативных enum, миграция `0002_initial_schema`, ограничения/индексы, `DATABASE_SCHEMA.md`; 57 Pytest (включая 28 PostgreSQL-интеграционных) пройдены локально на PostgreSQL 17.9 |
-| Phase 3 — Data Infrastructure | В работе | P3-T1…T8 | 0/8 | Следующая задача — P3-T1; реальные внешние источники ещё не проверялись |
+| Phase 3 — Data Infrastructure | В работе | P3-T1…T8 | 1/8 | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs` и PostgreSQL-интеграционные тесты; следующая задача — P3-T2; реальные внешние источники ещё не проверялись |
 | Phase 4 — Applicant Explorer | Не начата | P4-T1…P4-T6 | 0/6 | Ожидает Phase 3 |
 | Phase 5 — Analytics | Не начата | P5-T1…P5-T7 | 0/7 | Ожидает Phase 4 |
 | Phase 6 — Frontend Dashboard | Не начата | P6-T1…P6-T8 | 0/8 | Ожидает Phase 5 |
@@ -27,12 +27,13 @@
 
 ## 2. Состояние репозитория
 
-- Ветка `main`; `origin/main` синхронизирован с `2af4907` после push.
+- Ветка `main`; P3-T1 закоммичена как `884ae0d` (`feat(backend): add admin source registry and raw snapshots (P3-T1)`); документация P3-T1 обновляется отдельным коммитом и отправляется в `origin/main`.
 - Коммиты Phase 0–1: `ac559a4` (Initial commit), `8e13a1e` (документы планирования), `0a49086` (P1-T1), `7d4200d` и `f9dc9c4` (Backend, слияние `e00468c`), `2853649` и `0eba8e2` (Frontend, слияние `3b99ab9`), `098d954` (LF), `7e5af7c` (Docker/Compose), `590afc9` (Alembic), `08b1081` (CI + lock в образе Backend), `efced3e` (документация Phase 1), `cd9ee3a` (закрытие Phase 1).
-- Коммит Phase 2: `2af4907` (модели, миграция `0002_initial_schema`, PostgreSQL-тесты, PostgreSQL в CI, compose-smoke на `0002_initial_schema`). Документация Phase 2 (`DATABASE_SCHEMA.md`, README/ARCHITECTURE/Progress/ROADMAP) обновлена и закоммичена отдельно.
-- Созданы: `backend/`, `frontend/`, `.github/workflows/ci.yml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.editorconfig`, `.gitattributes`, `README.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AGENTS.md`, `ROADMAP.md`, `backend/app/models/*`, `backend/migrations/versions/0002_initial_schema.py`.
+- Коммиты Phase 2: `2af4907` (модели, миграция `0002_initial_schema`, PostgreSQL-тесты, PostgreSQL в CI, compose-smoke на `0002_initial_schema`), `21513aa` (документация Phase 2: `DATABASE_SCHEMA.md`, README/ARCHITECTURE/Progress/ROADMAP).
+- Коммит P3-T1: `884ae0d` (admin API `/api/v1/admin/*`: scrypt/HMAC-аутентификация без публичной регистрации, реестр источников, локальное хранилище сырых снимков, `source_revisions`, `audit_logs`, модульные и PostgreSQL-интеграционные тесты).
+- Созданы: `backend/`, `frontend/`, `.github/workflows/ci.yml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.editorconfig`, `.gitattributes`, `README.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AGENTS.md`, `ROADMAP.md`, `backend/app/models/*`, `backend/migrations/versions/0002_initial_schema.py`, `backend/app/api/deps.py`, `backend/app/api/v1/admin.py`, `backend/app/core/security.py`, `backend/app/ingestion/storage.py`, `backend/app/schemas/admin.py`, `backend/app/services/{auth,audit,sources}.py`.
 - Worktree `C:\Projects\MIT-Extended-Dataset-worktrees\backend-foundation` (`divide/backend-foundation`, `f9dc9c4`) и `C:\Projects\MIT-Extended-Dataset-worktrees\frontend-foundation` (`divide/frontend-foundation`, `0eba8e2`) оставлены на месте; их ветки влиты в `main`, удаление не выполнялось.
-- Схема БД Phase 2 реализована (22 таблицы), но `/api/v1` endpoints, бизнес-логики, импорта, аналитики, ECharts-графиков и реальных данных пока нет.
+- Схема БД Phase 2 реализована (22 таблицы); в P3-T1 добавлен защищённый admin API источников/снимков/ревизий/аудита. Публичных `/api/v1` endpoints, автоматического сбора данных, импорта, Verification Engine, Review Queue, аналитики, ECharts-графиков и реальных данных пока нет.
 - `.env` в репозитории отсутствует; `.env.example` содержит только локальные заглушки и имя `TEST_DATABASE_URL`.
 
 ## 3. Что сделано
@@ -59,6 +60,11 @@
 2. Закрыты P1-T4, P1-T5, P1-T7; AC-01 подтверждён.
 3. Обновлены `Progress.MD` и `ROADMAP.md`; Phase 1 завершена (8/8), следующая фаза — Phase 2.
 
+### 2026-12-28 — сессия Phase 3, P3-T1 (S4)
+
+1. **P3-T1 — реестр источников, сырые документы, admin-доступ (выполнена).** `884ae0d`: настройки `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, `ADMIN_SESSION_TTL_SECONDS`, `RAW_STORAGE_DIR` (пустая конфигурация отключает admin-доступ, логин → `503`); `app/core/security.py` (scrypt-хэш пароля, HMAC-SHA256 bearer-токен с `sub`/`role`/`iat`/`exp`, проверка подписи и срока); `app/api/deps.py` (`get_db`, `require_admin`, коды `401`/`403`/`404`/`409`/`503`); `app/api/v1/admin.py` (`/auth/login`, `/auth/me`, `/sources`, `/sources/{id}`, `/sources/{id}/snapshots`, `/sources/{id}/revisions`, `/audit-logs`); `app/services/sources.py` (создание/чтение/обновление источников, запись снимка с `raw_documents` + `source_revisions` + обновлением `content_hash`/`accessed_at`, список ревизий); `app/ingestion/storage.py` (локальные снимки `<base>/sources/<source_id>/<sha256>.<ext>`, защита от path traversal); `app/services/audit.py` (запись `audit_logs` с actor, before/after, без `storage_path`); `app/schemas/admin.py` (DTO без `storage_path`). Добавлены модульные и PostgreSQL-интеграционные тесты; в `.env.example` и `.gitignore` (`backend/var/`) отражены новые настройки/каталог.
+2. Схема БД не менялась; Alembic-миграции не добавлялись.
+
 ### 2026-12-28 — сессия Phase 2 (S3)
 
 1. **P2-T1 — базовые и provenance-сущности (выполнена).** `2af4907`: `UUIDPrimaryKeyMixin`/`TimestampMixin`, нативные enum-типы (`verification_status`, `claim_type`, `admission_status`, `evidence_status`, `activity_category`, `import_*_status`, `review_queue_status`, `duplicate_candidate_status`), `sources` (URL/hash check, unique URL), `claims` (статус верификации только на claim, default `UNCONFIRMED`), `evidence` (claim 1:N, source N:1, `accepted` требует `verified_at`, `reviewer_notes` хранится отдельно).
@@ -71,21 +77,32 @@
 
 ## 4. Проверки и результаты
 
-### Phase 2 (актуальные, 2026-12-28)
+### Phase 3 / P3-T1 (актуальные, 2026-12-28)
 
 | Проверка | Команда / способ | Результат |
 |---|---|---|
 | Backend lint | `.\.venv\Scripts\python.exe -m ruff check .` (из `backend/`) | `All checks passed!` |
-| Backend format | `.\.venv\Scripts\python.exe -m ruff format --check .` | `37 files already formatted` |
-| Backend types | `.\.venv\Scripts\python.exe -m mypy` | `Success: no issues found in 33 source files` |
-| Backend tests (без БД) | `.\.venv\Scripts\python.exe -m pytest -q` | `29 passed, 28 skipped` (интеграционные пропущены без `TEST_DATABASE_URL`) |
-| Backend tests (реальный PostgreSQL) | `TEST_DATABASE_URL=postgresql+psycopg://mit_extended_test:...@127.0.0.1:55432/mit_extended_test .\.venv\Scripts\python.exe -m pytest -q` | `57 passed` (0 skipped), включая `upgrade`/`downgrade`/повторный `upgrade`, `compare_metadata == []`, CRUD, каскады, `RESTRICT`, unique/check, enum-статусы, NULL-семантику, разделение official/individual |
+| Backend format | `.\.venv\Scripts\python.exe -m ruff format --check .` | `49 files already formatted` |
+| Backend types | `.\.venv\Scripts\python.exe -m mypy` | `Success: no issues found in 45 source files` |
+| Backend tests (без БД) | `.\.venv\Scripts\python.exe -m pytest -q` | `54 passed, 34 skipped` (интеграционные пропущены без `TEST_DATABASE_URL`) |
+| Backend tests (реальный PostgreSQL) | `TEST_DATABASE_URL=postgresql+psycopg://mit_extended_test:...@127.0.0.1:55432/mit_extended_test .\.venv\Scripts\python.exe -m pytest -q` | `88 passed` (0 skipped): Phase 2 (57) + P3-T1 (31): scrypt/HMAC-токены и срок действия, отсутствие admin-конфигурации → `401`/`503`, отсутствие публичной регистрации, OpenAPI `HTTPBearer`, CRUD источников, duplicate `409`, `404`, валидация, снимки с SHA-256/файлом/`source_revisions`, отсутствие `storage_path` в ответах, обновление `content_hash`/`accessed_at`, `audit_logs` с actor/before/after и пагинацией |
+| Локальный PostgreSQL | Временный переносной PostgreSQL 17.9 в `%TEMP%\opencode\pg17`, порт `55432`, отдельная тестовая БД `mit_extended_test` | Поднят и использован только для тестовой БД; admin-интеграционные тесты очищают `audit_logs`, `source_revisions`, `raw_documents`, `sources` до/после сценария и пишут снимки в `tmp_path`; в репозиторий и production-данные ничего не добавлялось |
+| Удалённый CI P3-T1 | GitHub Actions для push `884ae0d` и документации | **Не подтверждён**: анонимный GitHub API репозитория и страница Actions отвечают `404` (вероятно, репозиторий приватный); фактические результаты — локальные проверки выше |
+| Compose smoke | job `compose-smoke` в CI | Локально не подтверждён (Docker недоступен); удалённо для Phase 2/3 не подтверждён (API `404`); схема БД и миграции не менялись в P3-T1, workflow остаётся на `0002_initial_schema` |
+| Frontend | — | Код Frontend в P3-T1 не изменялся; последние подтверждённые результаты — run `52111903446` |
+
+### Phase 2 (исторические, 2026-12-28)
+
+| Проверка | Команда / способ | Результат |
+|---|---|---|
+| Backend lint/format/types | Ruff, format, mypy (из `backend/`) | `All checks passed!`, `37 files already formatted`, `Success: no issues found in 33 source files` |
+| Backend tests (без БД) | `.\.venv\Scripts\python.exe -m pytest -q` | `29 passed, 28 skipped` |
+| Backend tests (реальный PostgreSQL) | `TEST_DATABASE_URL=...` | `57 passed` (0 skipped), включая `upgrade`/`downgrade`/повторный `upgrade`, `compare_metadata == []`, CRUD, каскады, `RESTRICT`, unique/check, enum-статусы, NULL-семантику, разделение official/individual |
 | Alembic heads | `.\.venv\Scripts\python.exe -m alembic heads` | `0002_initial_schema (head)` |
 | Alembic offline SQL | `.\.venv\Scripts\python.exe -m alembic upgrade head --sql` | Сгенерированы `CREATE TYPE` для enum-типов и `CREATE TABLE` всех 22 таблиц |
-| Локальный PostgreSQL | Временный переносной PostgreSQL 17.9 в `%TEMP%\opencode\pg17`, порт `55432`, отдельная тестовая БД `mit_extended_test` | Поднят и использован только для тестовой БД; в репозиторий и production-данные ничего не добавлялось |
-| Удалённый CI Phase 2 | GitHub Actions для push `2af4907` | **Не подтверждён**: анонимный GitHub API репозитория и страница Actions отвечают `404` (вероятно, репозиторий стал приватным); `git push` прошёл, `git ls-remote origin refs/heads/main` = `2af4907` |
-| Compose smoke | job `compose-smoke` в CI для `2af4907` | Не подтверждён локально (Docker недоступен) и удалённо (API `404`); workflow обновлён на проверку `0002_initial_schema` |
-| Frontend | — | Код Frontend в Phase 2 не изменялся; последние подтверждённые результаты — run `52111903446` |
+| Удалённый CI Phase 2 | GitHub Actions для push `2af4907` | **Не подтверждён**: анонимный GitHub API репозитория и страница Actions отвечают `404`; `git push` прошёл |
+| Compose smoke | job `compose-smoke` в CI для `2af4907` | Не подтверждён локально (Docker недоступен) и удалённо (API `404`) |
+| Frontend | — | Код Frontend в Phase 2 не изменялся |
 
 ### Phase 1 (исторические, подтверждены run `52111903446`)
 
@@ -101,9 +118,9 @@
 
 ### Ближайший шаг
 
-**Phase 3 — Data Infrastructure (P3-T1…P3-T8), последовательно:**
+**Phase 3 — Data Infrastructure (P3-T1 выполнена; далее P3-T2…P3-T8), последовательно:**
 
-1. **P3-T1** — реестр источников, сырые документы, admin-доступ: сервис регистрации/редактирования источников, снимки с хэшем/датой/путём во внутреннем хранилище, `source_revisions`, базовая аутентификация/авторизация оператора и аудит актора без публичной регистрации.
+1. **P3-T1 — выполнена.** Реестр источников, сырые снимки с SHA-256/датой/относительным путём в локальном внутреннем хранилище, `source_revisions`, `audit_logs`; admin-аутентификация по scrypt-паролю и HMAC-SHA256 bearer-токену с ограниченным сроком действия, роль `admin`, без публичной регистрации и без учётных данных по умолчанию.
 2. **P3-T2** — Verification Engine: claims/evidence, принятие/отклонение доказательств, агрегация статусов, независимость источников, запрет автоматического `VERIFIED`, audit log.
 3. **P3-T3** — структурированный импорт CSV/JSON с маппингом, валидацией, отчётом ошибок по строкам; ручное создание/редактирование профиля; `import_runs`/`import_items`.
 4. **P3-T4** — HTML/PDF-извлечение и SSRF/robots/ToS-безопасность; фикстуры; опциональный LLM-интерфейс выключен по умолчанию.
@@ -132,7 +149,8 @@
 - Локальный Docker/Compose недоступен; PostgreSQL-интеграционные тесты Phase 2 выполнены на временном переносном PostgreSQL 17.9 в `%TEMP%`, а не через Compose. `compose-smoke` для `0002_initial_schema` будет проверен в CI при доступности Actions.
 - Playwright E2E с реальными браузерами не запускался: проверена только конфигурация (`--list`); браузеры и E2E-сценарии — в Phase 7 (частично Phase 3 UI).
 - Реальные данные не собирались и не импортировались; синтетические данные в production-таблицы не добавлялись; внешние источники MIT не проверялись.
-- API-ресурсов `/api/v1`, бизнес-логики, аналитики и ECharts-графиков пока нет; Frontend остаётся каркасом Phase 1.
+- Реализован только admin-контур P3-T1 (`/api/v1/admin/*`); публичных API-ресурсов, автоматического сбора/импорта, Verification Engine, Review Queue, аналитики и ECharts-графиков пока нет; Frontend остаётся каркасом Phase 1.
+- Admin-аутентификация в P3-T1 stateless (HMAC-токен без серверного списка отзыва), одна роль `admin`, без rate limiting логина; сырые снимки хранятся на локальной файловой системе (`RAW_STORAGE_DIR`) без объектного хранилища/резервного копирования. Расширение ролей/отзыва/rate limiting и защита импорта — в следующих задачах Phase 3/7.
 - Публичный интерфейс и API-тексты — на английском (допущение A2); при смене языка потребуется скорректировать `Spec.MD` до Phase 4/6.
 - Для карт и сетевых графов в будущем нужен настраиваемый порог `N >= 10` (A8); сейчас визуализаций нет.
 - ESLint закреплён на 9.39.5 из-за peer-диапазонов плагинов `eslint-config-next`; npm предупреждает о прекращении поддержки ветки 9 — учитывать при обновлении зависимостей.
@@ -147,6 +165,7 @@
 | 2026-12-27 | S1 — Phase 1 Foundation | P1-T1…P1-T8: каркасы Backend/Frontend, Docker/Compose, Alembic, инструменты качества, CI-workflow, документация | Ruff, mypy, 24 Pytest, offline SQL Alembic, ESLint, Prettier, typecheck, 5 Vitest, Next build, Playwright `--list`, разбор YAML | Подтвердить Compose/PostgreSQL и удалённый CI |
 | 2026-12-28 | S2 — Phase 1 closure | Подтверждён CI run `52111903446`; закрыты P1-T4/T5/T7 и AC-01; обновлены `Progress.MD` и `ROADMAP.md` | GitHub Actions: `backend`, `frontend`, `compose-smoke` — success | **P2-T1** — базовые и provenance-сущности |
 | 2026-12-28 | S3 — Phase 2 Database | P2-T1…P2-T7: модели 22 таблиц, enum-типы, миграция `0002_initial_schema`, ограничения/индексы, PostgreSQL в CI, 28 интеграционных тестов, `DATABASE_SCHEMA.md` и обновление документации | Ruff, format, mypy; `57 passed` на реальном PostgreSQL 17.9 (`TEST_DATABASE_URL`); без БД `29 passed, 28 skipped`; `alembic heads` = `0002_initial_schema`; offline SQL; удалённый CI Phase 2 не подтверждён (API `404`) | **P3-T1** — реестр источников, сырые документы, admin-доступ |
+| 2026-12-28 | S4 — Phase 3, P3-T1 | Реестр источников, сырые снимки с SHA-256, `source_revisions`, `audit_logs`; scrypt-пароль и HMAC bearer-токены, admin API без публичной регистрации; модульные и PostgreSQL-интеграционные тесты; docs/env обновления | Ruff, format, mypy; `88 passed` на реальном PostgreSQL 17.9 (`TEST_DATABASE_URL`); без БД `54 passed, 34 skipped`; удалённый CI Phase 3 не подтверждён (API `404`) | **P3-T2** — Verification Engine |
 
 ## 9. Правила обновления `Progress.MD`
 

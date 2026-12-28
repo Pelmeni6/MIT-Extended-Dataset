@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI + SQLAlchemy 2.x + Alembic backend MIT Extended Dataset (Phase 1–2).
+FastAPI + SQLAlchemy 2.x + Alembic backend MIT Extended Dataset (Phase 1–3).
 
 ## Установка
 
@@ -43,6 +43,35 @@ Alembic настроен на `DATABASE_URL` из окружения или ко
 
 При запуске Backend в Docker Compose миграции применяются перед стартом Uvicorn.
 
+## Admin API и источники (P3-T1)
+
+Административный контур находится под `/api/v1/admin/*`. Публичной регистрации нет; без настроенных `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` и `ADMIN_SESSION_SECRET` admin-вход отвечает `503`, а анонимные запросы — `401`. Логин выдаёт подписанный HMAC-SHA256 bearer-токен со сроком действия `ADMIN_SESSION_TTL_SECONDS` (60–86400 секунд, по умолчанию 3600); пароль хранится только как `scrypt$<salt_hex>$<hash_hex>`.
+
+Безопасные команды для генерации значений (выполнять из `backend/`):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from app.core.security import hash_password; print(hash_password('replace-me'))"
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Значения задаются только в локальном `.env` или окружении; не коммитьте пароли, хэши и секреты. `RAW_STORAGE_DIR` задаёт внутренний каталог для сырых снимков (по умолчанию `backend/var/raw_documents`, каталог игнорируется Git). Файлы сохраняются как `<base>/sources/<source_id>/<sha256>.<ext>`; `storage_path` относительный, в API-ответах не возвращается.
+
+Endpoints (кроме `login`, требуют `Authorization: Bearer <token>`):
+
+| Метод и путь | Назначение |
+|---|---|
+| `POST /api/v1/admin/auth/login` | Вход оператора; возвращает `access_token`, `token_type`, `expires_at` |
+| `GET /api/v1/admin/auth/me` | Текущий субъект и роль |
+| `GET /api/v1/admin/sources` | Список источников (`limit` 1–100, `offset`) |
+| `POST /api/v1/admin/sources` | Регистрация источника (URL http/https, unique URL) |
+| `GET /api/v1/admin/sources/{id}` | Источник по UUID |
+| `PATCH /api/v1/admin/sources/{id}` | Частичное обновление; пустой payload отклоняется `422` |
+| `POST /api/v1/admin/sources/{id}/snapshots` | Сохранение снимка: файл, SHA-256, `raw_documents`, `source_revisions`, обновление `sources.content_hash`/`accessed_at` |
+| `GET /api/v1/admin/sources/{id}/revisions` | История ревизий источника с пагинацией |
+| `GET /api/v1/admin/audit-logs` | Журнал `audit_logs` с пагинацией |
+
+Создание/обновление источника и запись снимка фиксируются в `audit_logs` (актор — субъект токена, `before`/`after` без `storage_path`). Дубликат URL возвращает `409`, отсутствующий источник — `404`. Для снимка с новым содержимым `change_type = content_updated`, иначе `snapshot_added`.
+
 ## Проверки
 
 ```powershell
@@ -53,4 +82,4 @@ Alembic настроен на `DATABASE_URL` из окружения или ко
 .\.venv\Scripts\python.exe -c "from app.main import app; print(app.title, app.version)"
 ```
 
-Интеграционные тесты схемы требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения и `NULL`-семантику на реальном PostgreSQL.
+Интеграционные тесты схемы и admin API источников требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения, `NULL`-семантику, admin-аутентификацию, источники, снимки, ревизии и audit log на реальном PostgreSQL. Интеграционные admin-тесты очищают `audit_logs`, `source_revisions`, `raw_documents`, `sources` в тестовой БД до и после сценария и используют временный каталог снимков `tmp_path`; production-данные не затрагиваются.
