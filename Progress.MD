@@ -3,12 +3,12 @@
 | Поле | Значение |
 |---|---|
 | Дата обновления | 2026-12-28 |
-| Текущий этап | Phase 3 — Data Infrastructure в работе (P3-T1, P3-T2 выполнены; следующая задача P3-T3) |
-| Общий статус | MVP не готов; схема БД, миграции и PostgreSQL-интеграционные тесты работают; есть защищённый admin-контур источников/снимков/ревизий/аудита и Verification Engine для claims/evidence; сбора реальных данных, импорта, Review Queue и публичных API нет |
-| Выполнено задач | **19 из 53** (Phase 0: 2; Phase 1: 8 — P1-T1…P1-T8; Phase 2: 7 — P2-T1…P2-T7; Phase 3: 2 — P3-T1, P3-T2) |
-| Удалённый CI | Подтверждён после публикации репозитория: run `52320270124` (`21513aa`) — **success** (`Backend checks`, `Frontend checks`, `Compose smoke check`); run `52321797681` (`0213595`) — **success** по всем трём job; run `52322744387` (`d84cb77`) — **success** по всем трём job. Промежуточный run `52318534030` (`2af4907`) — **failure** на `Backend checks / Tests` (исправления тестов вошли в `21513aa`). P3-T2 run — ожидает проверки после push |
+| Текущий этап | Phase 3 — Data Infrastructure в работе (P3-T1, P3-T2, P3-T3 выполнены; следующая задача P3-T4) |
+| Общий статус | MVP не готов; схема БД, миграции и PostgreSQL-интеграционные тесты работают; есть защищённый admin-контур источников/снимков/ревизий/аудита, Verification Engine для claims/evidence, структурированный CSV/JSON-импорт и ручные профили/связанные записи; сбора реальных данных, HTML/PDF-извлечения, Review Queue и публичных API нет |
+| Выполнено задач | **20 из 53** (Phase 0: 2; Phase 1: 8 — P1-T1…P1-T8; Phase 2: 7 — P2-T1…P2-T7; Phase 3: 3 — P3-T1, P3-T2, P3-T3) |
+| Удалённый CI | Подтверждён после публикации репозитория: run `52320270124` (`21513aa`) — **success** (`Backend checks`, `Frontend checks`, `Compose smoke check`); run `52321797681` (`0213595`) — **success** по всем трём job; run `52322744387` (`d84cb77`) — **success** по всем трём job; run `52325266224` (`b7cf8a7`) — **success** по всем трём job. Промежуточный run `52318534030` (`2af4907`) — **failure** на `Backend checks / Tests` (исправления тестов вошли в `21513aa`). P3-T3 run `78b1d8c` — ожидает проверки после push |
 | Критерии MVP (AC-01…AC-15) | **2 из 15 подтверждены** (AC-01, AC-02) |
-| Следующая задача | **P3-T3 — Структурированный импорт** (Phase 3, Data Infrastructure) |
+| Следующая задача | **P3-T4 — HTML/PDF-извлечение и безопасность сети** (Phase 3, Data Infrastructure) |
 
 > `Progress.MD` — единственный источник истины о фактическом статусе. `Plan.MD` описывает задачи, `Spec.MD` — целевой результат. Статус «выполнено» ставится только при наличии результата и проведённых проверок.
 
@@ -19,7 +19,7 @@
 | Phase 0 — Planning & Audit | Завершена | P0-T1…T2 | 2/2 | Репозиторий изучен, `Spec.MD`, `Plan.MD`, `Progress.MD` созданы |
 | Phase 1 — Foundation | Завершена | P1-T1…T8 | 8/8 | Каркасы Backend/Frontend, Alembic, Compose/Dockerfiles, инструменты качества, CI и документация; Compose/PostgreSQL проверены в CI run `52111903446` |
 | Phase 2 — Database | Завершена | P2-T1…T7 | 7/7 | 22 таблицы, 9 нативных enum, миграция `0002_initial_schema`, ограничения/индексы, `DATABASE_SCHEMA.md`; 57 Pytest (включая 28 PostgreSQL-интеграционных) пройдены локально на PostgreSQL 17.9 |
-| Phase 3 — Data Infrastructure | В работе | P3-T1…T8 | 2/8 | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs`; удалённый CI run `52321797681` — success. P3-T2: Verification Engine (claims/evidence, решения ревьюера, агрегация статусов, независимость источников, аудит), 106 Pytest на PostgreSQL 17.9; следующая задача — P3-T3; реальные внешние источники ещё не проверялись |
+| Phase 3 — Data Infrastructure | В работе | P3-T1…T8 | 3/8 | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs`; удалённый CI run `52321797681` — success. P3-T2: Verification Engine (claims/evidence, решения ревьюера, агрегация статусов, независимость источников, аудит), 106 Pytest на PostgreSQL 17.9; удалённый CI run `52325266224` — success. P3-T3: структурированный CSV/JSON-импорт с маппингом, идемпотентностью и отчётом ошибок по строкам, ручные профили/связанные записи с claim/evidence/provenance, 136 Pytest на PostgreSQL 17.9; следующая задача — P3-T4; реальные внешние источники ещё не проверялись |
 | Phase 4 — Applicant Explorer | Не начата | P4-T1…P4-T6 | 0/6 | Ожидает Phase 3 |
 | Phase 5 — Analytics | Не начата | P5-T1…P5-T7 | 0/7 | Ожидает Phase 4 |
 | Phase 6 — Frontend Dashboard | Не начата | P6-T1…P6-T8 | 0/8 | Ожидает Phase 5 |
@@ -27,13 +27,13 @@
 
 ## 2. Состояние репозитория
 
-- Ветка `main`; P3-T1 закоммичена как `884ae0d` (`feat(backend): add admin source registry and raw snapshots (P3-T1)`), документация — `0213595`; P3-T2 закоммичена как `85fbe8a` (`feat(backend): add verification engine for claims and evidence (P3-T2)`); удалённый CI run `52321797681` (на `0213595`) и run `52322744387` (на `d84cb77`) — success.
+- Ветка `main`; P3-T1 закоммичена как `884ae0d` (`feat(backend): add admin source registry and raw snapshots (P3-T1)`), документация — `0213595`; P3-T2 закоммичена как `85fbe8a` (`feat(backend): add verification engine for claims and evidence (P3-T2)`), документация — `b7cf8a7`; P3-T3 закоммичена как `78b1d8c` (`feat(backend): add structured import and manual profile APIs (P3-T3)`); удалённый CI run `52321797681` (на `0213595`), run `52322744387` (на `d84cb77`) и run `52325266224` (на `b7cf8a7`) — success по всем трём job.
 - Коммиты Phase 0–1: `ac559a4` (Initial commit), `8e13a1e` (документы планирования), `0a49086` (P1-T1), `7d4200d` и `f9dc9c4` (Backend, слияние `e00468c`), `2853649` и `0eba8e2` (Frontend, слияние `3b99ab9`), `098d954` (LF), `7e5af7c` (Docker/Compose), `590afc9` (Alembic), `08b1081` (CI + lock в образе Backend), `efced3e` (документация Phase 1), `cd9ee3a` (закрытие Phase 1).
 - Коммиты Phase 2: `2af4907` (модели, миграция `0002_initial_schema`, PostgreSQL-тесты, PostgreSQL в CI, compose-smoke на `0002_initial_schema`), `21513aa` (документация Phase 2: `DATABASE_SCHEMA.md`, README/ARCHITECTURE/Progress/ROADMAP).
 - Коммит P3-T1: `884ae0d` (admin API `/api/v1/admin/*`: scrypt/HMAC-аутентификация без публичной регистрации, реестр источников, локальное хранилище сырых снимков, `source_revisions`, `audit_logs`, модульные и PostgreSQL-интеграционные тесты).
-- Созданы: `backend/`, `frontend/`, `.github/workflows/ci.yml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.editorconfig`, `.gitattributes`, `README.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AGENTS.md`, `ROADMAP.md`, `backend/app/models/*`, `backend/migrations/versions/0002_initial_schema.py`, `backend/app/api/deps.py`, `backend/app/api/v1/{admin,admin_verification}.py`, `backend/app/core/security.py`, `backend/app/ingestion/storage.py`, `backend/app/schemas/{admin,verification}.py`, `backend/app/services/{auth,audit,sources,verification}.py`, `backend/app/verification/policy.py`.
+- Созданы: `backend/`, `frontend/`, `.github/workflows/ci.yml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.editorconfig`, `.gitattributes`, `README.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AGENTS.md`, `ROADMAP.md`, `backend/app/models/*`, `backend/migrations/versions/0002_initial_schema.py`, `backend/app/api/deps.py`, `backend/app/api/v1/{admin,admin_verification,admin_people,admin_imports}.py`, `backend/app/core/security.py`, `backend/app/ingestion/{storage,structured}.py`, `backend/app/schemas/{admin,verification,people,imports}.py`, `backend/app/services/{auth,audit,sources,verification,people,imports}.py`, `backend/app/verification/policy.py`.
 - Worktree `C:\Projects\MIT-Extended-Dataset-worktrees\backend-foundation` (`divide/backend-foundation`, `f9dc9c4`) и `C:\Projects\MIT-Extended-Dataset-worktrees\frontend-foundation` (`divide/frontend-foundation`, `0eba8e2`) оставлены на месте; их ветки влиты в `main`, удаление не выполнялось.
-- Схема БД Phase 2 реализована (22 таблицы, без изменений в P3-T1/P3-T2); в P3-T1 добавлен защищённый admin API источников/снимков/ревизий/аудита, в P3-T2 — admin API claims/evidence/решений и Verification Engine. Публичных `/api/v1` endpoints, автоматического сбора данных, импорта, Review Queue, аналитики, ECharts-графиков и реальных данных пока нет.
+- Схема БД Phase 2 реализована (22 таблицы, без изменений в P3-T1/P3-T2/P3-T3); в P3-T1 добавлен защищённый admin API источников/снимков/ревизий/аудита, в P3-T2 — admin API claims/evidence/решений и Verification Engine, в P3-T3 — admin API структурированного CSV/JSON-импорта и ручных профилей/связанных записей. Публичных `/api/v1` endpoints, автоматического сбора данных, HTML/PDF-извлечения, Review Queue, аналитики, ECharts-графиков и реальных данных пока нет.
 - `.env` в репозитории отсутствует; `.env.example` содержит только локальные заглушки и имя `TEST_DATABASE_URL`.
 
 ## 3. Что сделано
@@ -80,9 +80,27 @@
 1. **P3-T2 — Verification Engine (выполнена).** `85fbe8a`: `app/verification/policy.py` (классы доказательств `official`, `independent`, `self_reported`, `derivative`; независимость источников по `id`, непустому `content_hash`, каноническому URL и издателю; агрегация статуса claim только по `accepted` evidence: `official` → `VERIFIED`, ≥2 независимых `independent` → `VERIFIED`, иначе `self_reported` → `SELF_REPORTED`, иначе `UNCONFIRMED`); `app/services/verification.py` (создание claim в `UNCONFIRMED`, evidence только в `pending`, решения ревьюера `accept`/`reject` с блокировкой claim `FOR UPDATE`, пересчёт статуса, `audit_logs` без `reviewer_notes`); `app/schemas/verification.py` (`extra="forbid"`, запрет подмены статусов/`verified_at`, DTO без `reviewer_notes`/`storage_path`); `app/api/v1/admin_verification.py` (`POST/GET /api/v1/admin/claims`, `GET /claims/{id}`, `POST /claims/{id}/evidence`, `POST /evidence/{id}/decision`); `app/api/v1/router.py` подключает роутер. Добавлены 12 модульных тестов политики и 6 PostgreSQL-интеграционных тестов; схема БД и Alembic-миграции не менялись.
 2. Локальные проверки: Ruff, format, mypy strict и Pytest на реальном PostgreSQL 17.9 (`106 passed`), без `TEST_DATABASE_URL` — `65 passed, 41 skipped`.
 
+### 2026-12-28 — сессия Phase 3, P3-T3 (S7)
+
+1. **P3-T3 — структурированный импорт и ручные профили (выполнена).** `78b1d8c`: `app/ingestion/structured.py` (canonical-поля для `person`, `admission_outcome`, `academic_record`, `person_activity`, `achievement`, `project`, `research_experience`; валидация маппинга; разбор JSON/CSV с BOM и delimiter; fingerprint строк; sha256 payload); `app/schemas/imports.py` и `app/schemas/people.py` (`extra="forbid"`, запрет подмены статусов/`verified_at`, фильтры и пагинация); `app/services/imports.py` (прогоны `import_runs`/`import_items`, savepoint на строку, статусы `completed`/`partial`/`failed` и `pending`/`imported`/`skipped`/`failed`, идемпотентность по `idempotency_key` — повтор того же payload `200`/`replayed=true`, другой payload — `409`, дубликаты по fingerprint и `on_existing` `skip`/`update`/`error` для `person`, создание `UNCONFIRMED` claim, `pending` evidence и `data_provenance` с `extraction_method=\"structured_import\"`, `audit_logs`); `app/services/people.py` (ручное создание/обновление `person`, `activity` и связанных записей с claim/evidence/provenance `extraction_method=\"manual_entry\"` и аудитом); `app/api/v1/admin_imports.py` и `app/api/v1/admin_people.py` (23 endpoints), подключены в `app/api/v1/router.py`; коды `422` используют `HTTP_422_UNPROCESSABLE_CONTENT`. Добавлены 30 новых тестов: 20 модульных (`test_structured_import_unit.py`), 4 PostgreSQL-интеграционных (`test_people_integration.py`) и 6 PostgreSQL-интеграционных (`test_imports_integration.py`). Схема БД и Alembic-миграции не менялись.
+2. Локальные проверки: Ruff, format, mypy strict и Pytest на реальном PostgreSQL 17.9 (`136 passed`, 0 skipped, 0 warnings), без `TEST_DATABASE_URL` — `85 passed, 51 skipped`.
+
 ## 4. Проверки и результаты
 
-### Phase 3 / P3-T2 (актуальные, 2026-12-28)
+### Phase 3 / P3-T3 (актуальные, 2026-12-28)
+
+| Проверка | Команда / способ | Результат |
+|---|---|---|
+| Backend lint | `.\.venv\Scripts\python.exe -m ruff check .` (из `backend/`) | `All checks passed!` |
+| Backend format | `.\.venv\Scripts\python.exe -m ruff format --check .` | `65 files already formatted` |
+| Backend types | `.\.venv\Scripts\python.exe -m mypy` | `Success: no issues found in 61 source files` |
+| Backend tests (без БД) | `.\.venv\Scripts\python.exe -m pytest -q` | `85 passed, 51 skipped` (интеграционные пропущены без `TEST_DATABASE_URL`) |
+| Backend tests (реальный PostgreSQL) | `TEST_DATABASE_URL=postgresql+psycopg://mit_extended_test:...@127.0.0.1:55432/mit_extended_test .\.venv\Scripts\python.exe -m pytest -q` | `136 passed` (0 skipped, 0 warnings): Phase 2 (57) + P3-T1 (31) + P3-T2 (18) + P3-T3 (30: 20 модульных валидации маппинга/JSON/CSV/fingerprint, 4 интеграционных ручных профилей и связанных записей, 6 интеграционных импорта JSON/CSV, ошибок по строкам, идемпотентности, дубликатов, provenance и аудита) |
+| Локальный PostgreSQL | Временный переносной PostgreSQL 17.9 в `%TEMP%\opencode\pg17`, порт `55432`, отдельная тестовая БД `mit_extended_test` | Поднят и использован только для тестовой БД; интеграционные тесты P3-T3 очищают используемые тестовые таблицы до/после сценария и не затрагивают production-данные; в репозиторий ничего не добавлялось |
+| Alembic | Схема не менялась | `0002_initial_schema (head)`; новых миграций нет |
+| Frontend | — | Код Frontend в P3-T3 не изменялся; последние подтверждённые результаты — run `52325266224` |
+
+### Phase 3 / P3-T2 (исторические, 2026-12-28)
 
 | Проверка | Команда / способ | Результат |
 |---|---|---|
@@ -93,6 +111,7 @@
 | Backend tests (реальный PostgreSQL) | `TEST_DATABASE_URL=postgresql+psycopg://mit_extended_test:...@127.0.0.1:55432/mit_extended_test .\.venv\Scripts\python.exe -m pytest -q` | `106 passed` (0 skipped): Phase 2 (57) + P3-T1 (31) + P3-T2 (18: 12 модульных политики, 6 интеграционных) — auth/claims/evidence/решения, агрегация статусов, независимость и не-независимость источников, запрет автоматического `VERIFIED`, отсутствие `reviewer_notes` в ответах и аудите, audit log переходов, валидация `422`, `404` |
 | Локальный PostgreSQL | Временный переносной PostgreSQL 17.9 в `%TEMP%\opencode\pg17`, порт `55432`, отдельная тестовая БД `mit_extended_test` | Поднят и использован только для тестовой БД; интеграционные тесты очищают `audit_logs`, `evidence`, `claims`, `people`, `sources`, `source_revisions`, `raw_documents` до/после сценария; в репозиторий и production-данные ничего не добавлялось |
 | Alembic | Схема не менялась | `0002_initial_schema (head)`; новых миграций нет |
+| Удалённый CI P3-T2 | GitHub Actions run `52325266224` (push `b7cf8a7`) | **success** по всем трём job: `Backend checks`, `Frontend checks`, `Compose smoke check` |
 | Frontend | — | Код Frontend в P3-T2 не изменялся; последние подтверждённые результаты — run `52111903446` |
 
 ### Phase 3 / P3-T1 (исторические, 2026-12-28)
@@ -136,11 +155,11 @@
 
 ### Ближайший шаг
 
-**Phase 3 — Data Infrastructure (P3-T1, P3-T2 выполнены; далее P3-T3…P3-T8), последовательно:**
+**Phase 3 — Data Infrastructure (P3-T1, P3-T2, P3-T3 выполнены; далее P3-T4…P3-T8), последовательно:**
 
 1. **P3-T1 — выполнена.** Реестр источников, сырые снимки с SHA-256/датой/относительным путём в локальном внутреннем хранилище, `source_revisions`, `audit_logs`; admin-аутентификация по scrypt-паролю и HMAC-SHA256 bearer-токену с ограниченным сроком действия, роль `admin`, без публичной регистрации и без учётных данных по умолчанию.
 2. **P3-T2 — выполнена.** Verification Engine: claims/evidence, принятие/отклонение доказательств ревьюером, агрегация статусов по `accepted` evidence, независимость источников, запрет автоматического `VERIFIED`, audit log решений; `reviewer_notes` не отдаются в API и аудит.
-3. **P3-T3** — структурированный импорт CSV/JSON с маппингом, валидацией, отчётом ошибок по строкам; ручное создание/редактирование профиля; `import_runs`/`import_items`; идемпотентность и защита от частично замаскированных ошибок.
+3. **P3-T3 — выполнена.** Структурированный импорт JSON/CSV с маппингом canonical-полей, валидацией, отчётом ошибок по строкам и savepoint на строку; `import_runs`/`import_items`; идемпотентность по `idempotency_key` и sha256 payload (`200` повтор / `409` конфликт); защита от дубликатов с `on_existing`; ручное создание/редактирование `person`, `activity` и связанных записей; создание `UNCONFIRMED` claim, `pending` evidence и `data_provenance` для импортированных/ручных связанных записей; аудит.
 4. **P3-T4** — HTML/PDF-извлечение и SSRF/robots/ToS-безопасность; фикстуры; опциональный LLM-интерфейс выключен по умолчанию.
 5. **P3-T5** — дедупликация и объединение с аудитом.
 6. **P3-T6** — Review Queue и защищённый admin API/минимальный UI.
@@ -167,8 +186,8 @@
 - Локальный Docker/Compose недоступен; PostgreSQL-интеграционные тесты выполнены на временном переносном PostgreSQL 17.9 в `%TEMP%`. `Compose smoke check` для `0002_initial_schema` подтверждён удалённо в run `52320270124` и `52321797681`.
 - Playwright E2E с реальными браузерами не запускался: проверена только конфигурация (`--list`); браузеры и E2E-сценарии — в Phase 7 (частично Phase 3 UI).
 - Реальные данные не собирались и не импортировались; синтетические данные в production-таблицы не добавлялись; внешние источники MIT не проверялись.
-- Реализованы admin-контуры P3-T1 (источники/снимки/аудит) и P3-T2 (claims/evidence/решения) под `/api/v1/admin/*`; публичных API-ресурсов, автоматического сбора/импорта, Review Queue, ручного создания профилей, аналитики и ECharts-графиков пока нет; Frontend остаётся каркасом Phase 1. Схема БД в P3-T1/P3-T2 не менялась.
-- Admin-аутентификация в P3-T1 stateless (HMAC-токен без серверного списка отзыва), одна роль `admin`, без rate limiting логина; сырые снимки хранятся на локальной файловой системе (`RAW_STORAGE_DIR`) без объектного хранилища/резервного копирования. Расширение ролей/отзыва/rate limiting и защита импорта — в следующих задачах Phase 3/7.
+- Реализованы admin-контуры P3-T1 (источники/снимки/аудит), P3-T2 (claims/evidence/решения) и P3-T3 (структурированный CSV/JSON-импорт, ручные профили/связанные записи) под `/api/v1/admin/*`; публичных API-ресурсов, автоматического сбора данных, HTML/PDF-извлечения, Review Queue, аналитики и ECharts-графиков пока нет; Frontend остаётся каркасом Phase 1. Схема БД в P3-T1/P3-T2/P3-T3 не менялась.
+- Admin-аутентификация в P3-T1 stateless (HMAC-токен без серверного списка отзыва), одна роль `admin`, без rate limiting логина; сырые снимки хранятся на локальной файловой системе (`RAW_STORAGE_DIR`) без объектного хранилища/резервного копирования; импорт и ручные профили P3-T3 работают только через admin API и не содержат сетевого извлечения/SSRF-защиты (P3-T4). Расширение ролей/отзыва/rate limiting — в следующих задачах Phase 3/7.
 - Публичный интерфейс и API-тексты — на английском (допущение A2); при смене языка потребуется скорректировать `Spec.MD` до Phase 4/6.
 - Для карт и сетевых графов в будущем нужен настраиваемый порог `N >= 10` (A8); сейчас визуализаций нет.
 - ESLint закреплён на 9.39.5 из-за peer-диапазонов плагинов `eslint-config-next`; npm предупреждает о прекращении поддержки ветки 9 — учитывать при обновлении зависимостей.
@@ -185,7 +204,8 @@
 | 2026-12-28 | S3 — Phase 2 Database | P2-T1…P2-T7: модели 22 таблиц, enum-типы, миграция `0002_initial_schema`, ограничения/индексы, PostgreSQL в CI, 28 интеграционных тестов, `DATABASE_SCHEMA.md` и обновление документации | Ruff, format, mypy; `57 passed` на реальном PostgreSQL 17.9 (`TEST_DATABASE_URL`); без БД `29 passed, 28 skipped`; `alembic heads` = `0002_initial_schema`; offline SQL; удалённый CI Phase 2 не подтверждён (API `404`) | **P3-T1** — реестр источников, сырые документы, admin-доступ |
 | 2026-12-28 | S4 — Phase 3, P3-T1 | Реестр источников, сырые снимки с SHA-256, `source_revisions`, `audit_logs`; scrypt-пароль и HMAC bearer-токены, admin API без публичной регистрации; модульные и PostgreSQL-интеграционные тесты; docs/env обновления | Ruff, format, mypy; `88 passed` на реальном PostgreSQL 17.9 (`TEST_DATABASE_URL`); без БД `54 passed, 34 skipped`; первичная проверка удалённого CI была недоступна (API `404`) | **P3-T2** — Verification Engine |
 | 2026-12-28 | S5 — подтверждение удалённого CI | Репозиторий опубликован; проверены GitHub Actions runs `52318534030`, `52320270124`, `52321797681`; обновлены `Progress.MD` и `ROADMAP.md` | `21513aa` run `52320270124`: `Backend checks`, `Frontend checks`, `Compose smoke check` — success; `0213595` run `52321797681`: все три job — success; `2af4907` run `52318534030`: failure на `Tests`, исправлено в `21513aa` | **P3-T2** — Verification Engine |
-| 2026-12-28 | S6 — Phase 3, P3-T2 | Verification Engine: политика классов/независимости/агрегации статусов, сервис claims/evidence и решений ревьюера, admin endpoints, модульные и PostgreSQL-интеграционные тесты; схема БД не менялась | Ruff, format (`55 files`), mypy (`51 source files`), Pytest `106 passed` на PostgreSQL 17.9 (`TEST_DATABASE_URL`), без БД `65 passed, 41 skipped`; удалённый CI run P3-T2 ожидает проверки после push | **P3-T3** — Структурированный импорт |
+| 2026-12-28 | S6 — Phase 3, P3-T2 | Verification Engine: политика классов/независимости/агрегации статусов, сервис claims/evidence и решений ревьюера, admin endpoints, модульные и PostgreSQL-интеграционные тесты; схема БД не менялась | Ruff, format (`55 files`), mypy (`51 source files`), Pytest `106 passed` на PostgreSQL 17.9 (`TEST_DATABASE_URL`), без БД `65 passed, 41 skipped`; удалённый CI run `52325266224` (`b7cf8a7`) — success по всем трём job | **P3-T3** — Структурированный импорт |
+| 2026-12-28 | S7 — Phase 3, P3-T3 | Структурированный CSV/JSON-импорт с маппингом, savepoint-ошибками по строкам, идемпотентностью, дубликатами и provenance; ручные профили и связанные записи с claim/evidence/provenance; 23 admin endpoints, 30 новых тестов; обновлены README/ARCHITECTURE/backend README/Progress/ROADMAP; схема БД не менялась | Ruff, format (`65 files`), mypy (`61 source files`), Pytest `136 passed` (0 skipped, 0 warnings) на PostgreSQL 17.9 (`TEST_DATABASE_URL`), без БД `85 passed, 51 skipped`; удалённый CI run P3-T3 ожидает проверки после push | **P3-T4** — HTML/PDF-извлечение и безопасность сети |
 
 ## 9. Правила обновления `Progress.MD`
 

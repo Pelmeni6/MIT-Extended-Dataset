@@ -95,6 +95,40 @@ Endpoints (требуют `Authorization: Bearer <token>` с ролью `admin`)
 
 Схема БД в P3-T2 не менялась, Alembic-миграции не добавлялись.
 
+## Структурированный импорт и ручные профили (P3-T3)
+
+Сервисы `app/services/imports.py` и `app/services/people.py`, парсинг/маппинг `app/ingestion/structured.py`, схемы `app/schemas/imports.py` и `app/schemas/people.py`, endpoints `app/api/v1/admin_imports.py` и `app/api/v1/admin_people.py`.
+
+- Поддерживаемые `entity_type`: `person`, `admission_outcome`, `academic_record`, `person_activity`, `achievement`, `project`, `research_experience`. `mapping` задаёт соответствие canonical field → колонке/ключу источника; неизвестные поля, пустые или неуникальные колонки и отсутствие обязательных полей отклоняются `422` до создания прогона.
+- JSON (`records`) и CSV (`csv_text`, `delimiter`) импортируются через `import_runs`/`import_items`. Ошибки парсинга/заголовка создают `failed`-прогон с `error_summary`; ошибки отдельных строк не откатывают успешные строки, каждая строка обрабатывается в savepoint. Статусы `import_items`: `pending`/`imported`/`skipped`/`failed`, итог `import_runs`: `completed`/`partial`/`failed`.
+- `idempotency_key` детерминированно преобразуется в UUID прогона и sha256 payload: повтор того же payload возвращает существующий прогон (`200`, `replayed=true`), другой payload — `409`. Дубликаты строк определяются по fingerprint ранее импортированных/пропущенных строк; при `on_existing=error` дубликат становится ошибкой, иначе пропускается. Для `person` также учитывается существующий `public_identifier` с политикой `skip`/`update`/`error`.
+- Для связанных сущностей обязательны `source_id` и `evidence_class`: каждая импортированная строка создаёт claim в `UNCONFIRMED`, evidence в `pending` и `data_provenance` с `import_run_id`, `import_item_id`, `source_id`, `claim_id`, `evidence_id`, `extraction_method="structured_import"`. Импорт `person_activity` создаёт/переиспользует `activity` и отклоняет несовпадение категории.
+- Ручные endpoints создают/обновляют `person`, `activity` и связанные записи; связанные записи требуют `source_id`/`evidence_class`, создают `UNCONFIRMED` claim, `pending` evidence и `data_provenance` с `extraction_method="manual_entry"`. PATCH принимает только явные поля; пустой PATCH и подмена статусов/`verified_at` отклоняются `422`.
+- Действия пишутся в `audit_logs`: `import_run.started`/`import_run.finished`, `person.created`/`person.updated`, `activity.created`, `*.created`/`*.updated` связанных записей, `claim.created`, `evidence.created`. `reviewer_notes` и `storage_path` в ответы не попадают.
+
+Endpoints импорта (требуют `Authorization: Bearer <token>` с ролью `admin`):
+
+| Метод и путь | Назначение |
+|---|---|
+| `POST /api/v1/admin/imports/json` | JSON-импорт с `entity_type`, `mapping`, `records`; `replayed=true` при повторе idempotency key |
+| `POST /api/v1/admin/imports/csv` | CSV-импорт с `entity_type`, `mapping`, `csv_text`, необязательным `delimiter` |
+| `GET /api/v1/admin/imports` | Список прогонов с фильтрами `status`, `import_type` и пагинацией |
+| `GET /api/v1/admin/imports/{run_id}` | Прогон импорта со статусом, summary и error_summary |
+| `GET /api/v1/admin/imports/{run_id}/items` | Строки прогона с фильтром `status` и пагинацией |
+
+Endpoints ручного ввода (требуют admin-токен):
+
+| Метод и путь | Назначение |
+|---|---|
+| `POST /api/v1/admin/people`, `GET /api/v1/admin/people` | Создание и список профилей (`q` ищет по `public_identifier`/`display_name`) |
+| `GET /api/v1/admin/people/{person_id}` | Профиль со связанными записями |
+| `PATCH /api/v1/admin/people/{person_id}` | Частичное обновление профиля |
+| `POST /api/v1/admin/activities`, `GET /api/v1/admin/activities` | Создание и список справочника активностей |
+| `POST /api/v1/admin/people/{person_id}/{admission-outcomes,academic-records,person-activities,achievements,projects,research-experiences}` | Создание связанной записи с claim/evidence/provenance |
+| `PATCH /api/v1/admin/{admission-outcomes,academic-records,person-activities,achievements,projects,research-experiences}/{record_id}` | Частичное обновление связанной записи |
+
+Схема БД в P3-T3 не менялась, Alembic-миграции не добавлялись.
+
 ## Проверки
 
 ```powershell
@@ -105,4 +139,4 @@ Endpoints (требуют `Authorization: Bearer <token>` с ролью `admin`)
 .\.venv\Scripts\python.exe -c "from app.main import app; print(app.title, app.version)"
 ```
 
-Интеграционные тесты схемы, admin API источников и Verification Engine требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения, `NULL`-семантику, admin-аутентификацию, источники, снимки, ревизии, audit log, а также claims/evidence, решения ревьюера, независимость источников, агрегацию статусов и отсутствие `reviewer_notes` в ответах на реальном PostgreSQL. Интеграционные admin-тесты очищают используемые тестовые таблицы до и после сценария и используют временный каталог снимков `tmp_path`; production-данные не затрагиваются. Модульные тесты политики статусов (`tests/test_verification_policy.py`) выполняются без БД.
+Интеграционные тесты схемы, admin API источников, Verification Engine, структурированного импорта и ручных профилей требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения, `NULL`-семантику, admin-аутентификацию, источники, снимки, ревизии, audit log, claims/evidence, решения ревьюера, независимость источников, агрегацию статусов, отсутствие `reviewer_notes` в ответах, JSON/CSV-импорт с ошибками по строкам, идемпотентность, дубликаты, ручные профили/связанные записи и provenance на реальном PostgreSQL. Интеграционные admin-тесты очищают используемые тестовые таблицы до и после сценария и используют временный каталог снимков `tmp_path`; production-данные не затрагиваются. Модульные тесты политики статусов (`tests/test_verification_policy.py`) и парсинга/валидации импорта (`tests/test_structured_import_unit.py`) выполняются без БД.
