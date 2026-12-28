@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| Статус | Phase 3 (Data Infrastructure, P3-T1): схема БД и защищённый admin-контур источников/снимков/аудита реализованы; обновляется по фазам |
+| Статус | Phase 3 (Data Infrastructure, P3-T1–P3-T2): схема БД, защищённый admin-контур источников/снимков/аудита и Verification Engine для claims/evidence реализованы; обновляется по фазам |
 | Дата | 2026-12-28 |
 | Источник требований | [`Spec.MD`](Spec.MD), разделы 5, 6, 7, 9, 11, 12 |
 | План и прогресс | [`Plan.MD`](Plan.MD), [`Progress.MD`](Progress.MD) |
@@ -31,16 +31,18 @@
 │   │   │   ├── health.py        # GET /health/live, GET /health/ready
 │   │   │   └── v1/
 │   │   │       ├── router.py    # префикс /api/v1
-│   │   │       └── admin.py     # /api/v1/admin: auth, sources, snapshots, revisions, audit-logs
+│   │   │       ├── admin.py     # /api/v1/admin: auth, sources, snapshots, revisions, audit-logs
+│   │   │       └── admin_verification.py # /api/v1/admin: claims, evidence, decisions
 │   │   ├── core/
 │   │   │   ├── config.py        # Pydantic Settings: env + корневой .env, admin/storage
 │   │   │   └── security.py      # scrypt-хэши паролей, HMAC-SHA256 bearer-токены
 │   │   ├── database/health.py   # SQLAlchemy engine, SELECT 1, dispose
 │   │   ├── models/              # SQLAlchemy 2.x модели Phase 2, enum-типы, metadata
-│   │   ├── schemas/admin.py     # DTO admin API (без storage_path)
-│   │   ├── services/            # auth.py, audit.py, sources.py (P3-T1)
+│   │   ├── schemas/             # admin.py (P3-T1, без storage_path), verification.py (P3-T2)
+│   │   ├── services/            # auth.py, audit.py, sources.py (P3-T1), verification.py (P3-T2)
 │   │   ├── ingestion/storage.py # RawSnapshotStorage: локальные сырые снимки с SHA-256
-│   │   └── {analytics,verification,search}/  # пока заглушки
+│   │   ├── verification/policy.py # классы evidence, независимость источников, агрегация статусов
+│   │   └── {analytics,search}/  # пока заглушки
 │   ├── migrations/              # Alembic: 0001_baseline → 0002_initial_schema
 │   ├── tests/                   # Pytest: unit + PostgreSQL integration (TEST_DATABASE_URL)
 │   ├── alembic.ini
@@ -60,7 +62,7 @@
 └── Spec.MD / Plan.MD / Progress.MD / README.md / ROADMAP.md / AGENTS.md
 ```
 
-Пакет `models` содержит реализованную схему Phase 2; `schemas`, `services` и `ingestion` содержат admin-контур P3-T1 (источники, снимки, ревизии, аудит, auth). Пакеты `analytics`, `verification`, `search` и остальные модули Phase 3+ пока остаются заглушками; публичных предметных эндпоинтов нет.
+Пакет `models` содержит реализованную схему Phase 2; `schemas`, `services` и `ingestion` содержат admin-контур P3-T1 (источники, снимки, ревизии, аудит, auth) и P3-T2 (claims/evidence/решения); `verification/policy.py` содержит чистые доменные правила статусов и независимости источников. Пакеты `analytics` и `search` и остальные модули Phase 3+ пока остаются заглушками; публичных предметных эндпоинтов нет.
 
 ## 3. Backend
 
@@ -75,19 +77,20 @@
 - **Alembic:** `migrations/env.py` берёт URL из `Settings().database_url` и `Base.metadata` из `app.models`; ревизия `0001_baseline` пустая, `0002_initial_schema` создаёт 22 таблицы, enum-типы, ограничения и индексы. В Docker миграции выполняются перед запуском Uvicorn.
 - **Обработка ошибок:** ответы readiness не раскрывают детали подключения; тесты проверяют отсутствие `DATABASE_URL` и пароля в ответе и логах.
 - **Admin-контур P3-T1:** `app.core.security` реализует `scrypt`-хэши паролей и подписанные HMAC-SHA256 bearer-токены с `sub`/`role`/`iat`/`exp`; секреты и параметры задаются только через окружение/`.env`. `app.api.deps.require_admin` проверяет bearer-токен и роль `admin`. `app.services.sources` отвечает за источники, снимки и ревизии; `app.ingestion.storage.RawSnapshotStorage` сохраняет снимки как `<base>/sources/<source_id>/<sha256>.<ext>` и не отдаёт `storage_path` в DTO; `app.services.audit` пишет `audit_logs` с актором и `before`/`after`. Публичной регистрации и учётных данных по умолчанию нет.
+- **Verification Engine P3-T2:** `app.verification.policy` содержит чистые правила классов доказательств (`official`, `independent`, `self_reported`, `derivative`), независимости источников (разные `id`, `content_hash`, канонические URL и идентичность издателя) и агрегации статуса claim только по `accepted` evidence (принятое `official` или ≥2 независимых `independent` → `VERIFIED`; иначе принятое `self_reported` → `SELF_REPORTED`; иначе `UNCONFIRMED`). `app.services.verification` создаёт claims и `pending` evidence, принимает решения ревьюера `accept`/`reject` под блокировкой строки claim (`FOR UPDATE`), пересчитывает статус и пишет `audit_logs`, не включая `reviewer_notes`. Схемы запросов используют `extra="forbid"` и не позволяют передать `VERIFIED`/`accepted`/`verified_at`; ответы не содержат `reviewer_notes` и `storage_path`. Схема БД не менялась.
 
 ### 3.2. Целевые модули (Spec.MD, 6.2)
 
 | Модуль | Ответственность | Статус |
 |---|---|---|
-| `api` | Версионированные роутеры `/api/v1`, DTO, валидация входа; без бизнес-логики и SQL | Health + admin API P3-T1 |
+| `api` | Версионированные роутеры `/api/v1`, DTO, валидация входа; без бизнес-логики и SQL | Health + admin API P3-T1 и P3-T2 |
 | `core` | Конфигурация, безопасность, ошибки | Конфигурация, scrypt/HMAC admin-безопасность (P3-T1) |
 | `database` | Сессии, подключение, миграции | Проверка готовности БД; модели и миграция Phase 2 готовы; сессии admin API |
 | `models` | SQLAlchemy-модели домена | Реализованы в Phase 2 (`DATABASE_SCHEMA.md`) |
-| `schemas` | Pydantic-схемы запросов/ответов | Admin DTO P3-T1 (`schemas/admin.py`) |
-| `services` | Доменные операции и транзакции | Auth, audit, sources/snapshots (P3-T1); остальное — Phase 3+ |
+| `schemas` | Pydantic-схемы запросов/ответов | Admin DTO P3-T1 (`schemas/admin.py`), claims/evidence DTO P3-T2 (`schemas/verification.py`) |
+| `services` | Доменные операции и транзакции | Auth, audit, sources/snapshots (P3-T1), verification (P3-T2); остальное — Phase 3+ |
 | `ingestion` | Получение источников, снимки, извлечение, нормализация, импорт | Локальное хранилище снимков (P3-T1); извлечение/импорт — Phase 3 |
-| `verification` | Claims, evidence, review queue, правила статусов, аудит | Phase 3 (P3-T2+) |
+| `verification` | Claims, evidence, review queue, правила статусов, аудит | Политика статусов и независимости источников (P3-T2); Review Queue — P3-T6 |
 | `analytics` | Описательная аналитика, `N`, пропуски, методология, экспорт | Phase 5 |
 | `search` | Поиск, фильтры, сортировка, пагинация Explorer | Phase 4 |
 
@@ -108,7 +111,7 @@ Public Data Sources
   → Next.js Dashboard
 ```
 
-На Phase 2 реализован слой хранения (`models`/миграция), а P3-T1 добавляет ручную регистрацию источников и сохранение сырых снимков с ревизиями и аудитом через защищённый admin API. Автоматический сбор, извлечение, импорт, Verification Engine, Review Queue, публичные API и аналитика ещё не реализованы и относятся к следующим задачам Phase 3+.
+На Phase 2 реализован слой хранения (`models`/миграция), P3-T1 добавляет ручную регистрацию источников и сохранение сырых снимков с ревизиями и аудитом через защищённый admin API, а P3-T2 — сервис claims/evidence с ревьюерскими решениями, агрегацией статусов и независимостью источников. Автоматический сбор, извлечение, импорт, Review Queue, публичные API и аналитика ещё не реализованы и относятся к следующим задачам Phase 3+.
 
 ## 4. Frontend
 
@@ -127,7 +130,7 @@ Public Data Sources
 
 ## 5. API-контракт
 
-Базовый путь — `/api/v1`. В P3-T1 подключён только защищённый admin-роутер `/api/v1/admin/*`: вход по паролю (`/auth/login`), текущий субъект (`/auth/me`), источники (`/sources`, `/sources/{id}`), снимки (`/sources/{id}/snapshots`), ревизии (`/sources/{id}/revisions`) и журнал аудита (`/audit-logs`). Публичных ресурсных endpoints ещё нет. OpenAPI генерируется FastAPI и доступен на `/docs` и `/openapi.json`.
+Базовый путь — `/api/v1`. Подключён только защищённый admin-роутер `/api/v1/admin/*`: в P3-T1 — вход по паролю (`/auth/login`), текущий субъект (`/auth/me`), источники (`/sources`, `/sources/{id}`), снимки (`/sources/{id}/snapshots`), ревизии (`/sources/{id}/revisions`) и журнал аудита (`/audit-logs`); в P3-T2 — claims (`POST/GET /claims`, `GET /claims/{id}`), добавление evidence (`POST /claims/{id}/evidence`) и решение ревьюера (`POST /evidence/{id}/decision`). Публичных ресурсных endpoints ещё нет. OpenAPI генерируется FastAPI и доступен на `/docs` и `/openapi.json`.
 
 Целевые правила (Spec.MD, раздел 7):
 
@@ -171,14 +174,15 @@ Public Data Sources
 
 - Секреты только в локальном окружении; `.env` игнорируется Git. Ответы health не раскрывают `DATABASE_URL` и пароли.
 - CORS допускает только явные origin; wildcard запрещён.
-- Административный контур P3-T1: пароль хранится как `scrypt`-хэш, bearer-токены подписаны HMAC-SHA256 и истекают; без конфигурации admin-доступ отключён; действия с источниками и снимками пишутся в `audit_logs`; `storage_path` не попадает в API-ответы. Rate limiting логина, CSRF, SSRF-защита импорта и security headers для будущих endpoints должны быть реализованы и проверены до соответствующих фаз (Phase 3 и Phase 7).
+- Административный контур P3-T1: пароль хранится как `scrypt`-хэш, bearer-токены подписаны HMAC-SHA256 и истекают; без конфигурации admin-доступ отключён; действия с источниками и снимками пишутся в `audit_logs`; `storage_path` не попадает в API-ответы.
+- Verification Engine P3-T2: новый evidence всегда `pending`, `VERIFIED` выставляется только агрегацией после явного решения ревьюера `accept`; запросы отклоняют лишние/подменяющие поля (`extra="forbid"`), `reviewer_notes` остаются внутренними и не попадают в DTO/аудит. Rate limiting логина, CSRF, SSRF-защита импорта и security headers для будущих endpoints должны быть реализованы и проверены до соответствующих фаз (Phase 3 и Phase 7).
 - Зависимости закреплены точными версиями; Backend локально, в CI и в Docker-образе устанавливает полный `requirements.lock` для воспроизводимой установки (включая dev-инструменты), Frontend использует `package-lock.json`.
 - Проверки: Ruff, mypy strict, Pytest; ESLint, Prettier, TypeScript, Vitest/Testing Library, Playwright-конфигурация и сборка Next.js.
 
 ## 9. Известные ограничения и решения, ожидающие фиксации
 
 - Docker Compose в локальном окружении недоступен; Compose smoke проверяется в CI, PostgreSQL-миграция и интеграционные тесты — на реальной PostgreSQL в CI/отдельной тестовой БД. Актуальный статус проверок — в `Progress.MD`.
-- В P3-T1 реализованы базовая аутентификация оператора и роль `admin`; расширенные роли/Review Queue и rate limiting — в следующих задачах Phase 3/7.
+- В P3-T1 реализованы базовая аутентификация оператора и роль `admin`; в P3-T2 — claims/evidence и решения ревьюера на уровне API (без очереди и UI). Расширенные роли, Review Queue и rate limiting — в следующих задачах Phase 3/7.
 - Библиотека извлечения PDF фиксируется в Phase 3.
 - Сырые снимки в P3-T1 хранятся на локальной файловой системе (`RAW_STORAGE_DIR`); объектное хранилище и резервное копирование не реализованы.
 - Playwright E2E требует установленных браузеров; в Phase 1 проверена только конфигурация.

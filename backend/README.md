@@ -72,6 +72,29 @@ Endpoints (кроме `login`, требуют `Authorization: Bearer <token>`):
 
 Создание/обновление источника и запись снимка фиксируются в `audit_logs` (актор — субъект токена, `before`/`after` без `storage_path`). Дубликат URL возвращает `409`, отсутствующий источник — `404`. Для снимка с новым содержимым `change_type = content_updated`, иначе `snapshot_added`.
 
+## Verification Engine (P3-T2)
+
+Доменные правила статусов и независимости источников вынесены в `app/verification/policy.py`; сервис `app/services/verification.py` работает с `claims`/`evidence`, Pydantic-схемы — в `app/schemas/verification.py`, защищённые endpoints — в `app/api/v1/admin_verification.py`.
+
+- Claim создаётся только со статусом `UNCONFIRMED`; новый evidence создаётся только со статусом `pending` и `verified_at = NULL`. Создание и решение принимают только явные поля (`extra="forbid"`): подменить статус claim/evidence или `verified_at` в запросе нельзя.
+- Классы доказательств (`evidence_class`): `official`, `independent`, `self_reported`, `derivative`. Парсер/LLM не создают автоматически `VERIFIED`: статус claim пересчитывается только после решения ревьюера (`accept`/`reject`) по каждому evidence.
+- Агрегация статуса claim по `accepted` evidence (отклонённые и ожидающие не учитываются): принятое `official` → `VERIFIED`; иначе минимум два `independent` из независимых между собой источников → `VERIFIED`; иначе принятое `self_reported` → `SELF_REPORTED`; иначе `UNCONFIRMED`. `derivative`, нераспознанные и неклассифицированные доказательства статус не подтверждают.
+- Независимость источников: источники считаются независимыми, только если у них разные `id`, разные непустые `content_hash`, разные канонические URL (без учёта завершающего `/` и фрагмента) и разная идентичность издателя (`publisher`, приведённый к нижнему регистру, либо hostname URL, если `publisher` не задан). Копии, перепечатки и производные одного материала не дают `VERIFIED` по паре.
+- `reviewer_notes` сохраняются в БД, но не входят ни в один ответ API и ни в `audit_logs`.
+- Решения и изменения статуса пишутся в `audit_logs`: `claim.created`, `evidence.created`, `evidence.accepted`/`evidence.rejected`, `claim.verification_status_changed` (только при фактическом изменении статуса). Решение блокирует строку claim через `SELECT ... FOR UPDATE`.
+
+Endpoints (требуют `Authorization: Bearer <token>` с ролью `admin`):
+
+| Метод и путь | Назначение |
+|---|---|
+| `POST /api/v1/admin/claims` | Создание claim (`person_id`, `claim_type`, необязательный `statement`); `404`, если person не найден |
+| `GET /api/v1/admin/claims` | Список claim с фильтрами `person_id`, `verification_status`, `claim_type` и пагинацией |
+| `GET /api/v1/admin/claims/{id}` | Claim с evidence и метаданными источников (`source_url`, `source_title`, `source_publisher`, `source_type`, `source_reliability_level`) |
+| `POST /api/v1/admin/claims/{id}/evidence` | Добавление evidence (`source_id`, `evidence_class`, `locator`, `excerpt`); всегда `pending` |
+| `POST /api/v1/admin/evidence/{id}/decision` | Решение ревьюера `accept`/`reject` с необязательными `reviewer_notes`; возвращает evidence и claim, пересчитывает статус claim |
+
+Схема БД в P3-T2 не менялась, Alembic-миграции не добавлялись.
+
 ## Проверки
 
 ```powershell
@@ -82,4 +105,4 @@ Endpoints (кроме `login`, требуют `Authorization: Bearer <token>`):
 .\.venv\Scripts\python.exe -c "from app.main import app; print(app.title, app.version)"
 ```
 
-Интеграционные тесты схемы и admin API источников требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения, `NULL`-семантику, admin-аутентификацию, источники, снимки, ревизии и audit log на реальном PostgreSQL. Интеграционные admin-тесты очищают `audit_logs`, `source_revisions`, `raw_documents`, `sources` в тестовой БД до и после сценария и используют временный каталог снимков `tmp_path`; production-данные не затрагиваются.
+Интеграционные тесты схемы, admin API источников и Verification Engine требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения, `NULL`-семантику, admin-аутентификацию, источники, снимки, ревизии, audit log, а также claims/evidence, решения ревьюера, независимость источников, агрегацию статусов и отсутствие `reviewer_notes` в ответах на реальном PostgreSQL. Интеграционные admin-тесты очищают используемые тестовые таблицы до и после сценария и используют временный каталог снимков `tmp_path`; production-данные не затрагиваются. Модульные тесты политики статусов (`tests/test_verification_policy.py`) выполняются без БД.
