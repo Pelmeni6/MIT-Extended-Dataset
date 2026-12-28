@@ -14,8 +14,8 @@
 |---|---|---|---|---|
 | Phase 0 — Planning & Audit | Аудит репозитория и планирование | P0-T1…P0-T2 (2) | Завершена | Созданы `Spec.MD`, `Plan.MD`, `Progress.MD` |
 | Phase 1 — Foundation | Запускаемый каркас Frontend + Backend + PostgreSQL + Docker + CI-заготовка | P1-T1…P1-T8 (8) | Завершена | Каркасы, Compose/Dockerfiles, Alembic, инструменты качества, CI и документация готовы; GitHub Actions run `52111903446` — success; AC-01 подтверждён |
-| Phase 2 — Database | Полная схема БД, миграции, ограничения, ER-документ | P2-T1…P2-T7 (7) | Завершена (7/7) | 22 таблицы, 9 enum-типов, миграция `0002_initial_schema`, ограничения/индексы, `DATABASE_SCHEMA.md`; 57 Pytest на PostgreSQL 17.9 локально; AC-02 подтверждён; удалённый CI для `2af4907` не подтверждён (GitHub API `404`) |
-| Phase 3 — Data Infrastructure | Реестр источников, импорт CSV/JSON/HTML/PDF, claims/evidence, Review Queue, дубликаты, официальный импорт MIT | P3-T1…P3-T8 (8) | В работе (1/8) | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs`; 88 Pytest на PostgreSQL 17.9 локально (включая 31 новый P3-T1); следующая задача — P3-T2; реальные источники ещё не проверялись |
+| Phase 2 — Database | Полная схема БД, миграции, ограничения, ER-документ | P2-T1…P2-T7 (7) | Завершена (7/7) | 22 таблицы, 9 enum-типов, миграция `0002_initial_schema`, ограничения/индексы, `DATABASE_SCHEMA.md`; 57 Pytest на PostgreSQL 17.9 локально; AC-02 подтверждён; удалённый CI run `52320270124` (`21513aa`) — success по всем трём job; промежуточный `2af4907` падал на `Tests` (исправлено в `21513aa`) |
+| Phase 3 — Data Infrastructure | Реестр источников, импорт CSV/JSON/HTML/PDF, claims/evidence, Review Queue, дубликаты, официальный импорт MIT | P3-T1…P3-T8 (8) | В работе (1/8) | P3-T1: admin-аутентификация, реестр источников, сырые снимки, `source_revisions`, `audit_logs`; 88 Pytest на PostgreSQL 17.9 локально (включая 31 новый P3-T1); удалённый CI run `52321797681` (`0213595`) — success по всем трём job, включая `Compose smoke check`; следующая задача — P3-T2; реальные источники ещё не проверялись |
 | Phase 4 — Applicant Explorer | API поиска/профиля/сравнения и базовые страницы Explorer/Profile | P4-T1…P4-T6 (6) | Не начата | Ожидает Phase 3 |
 | Phase 5 — Analytics | Аналитические сервисы и API с методологией, `N`, пропусками, экспортом CSV | P5-T1…P5-T7 (7) | Не начата | Ожидает Phase 4 |
 | Phase 6 — Frontend Dashboard | Все страницы, ECharts-визуализации, сравнение, адаптивность, состояния | P6-T1…P6-T8 (8) | Не начата | Ожидает Phase 5 |
@@ -26,7 +26,7 @@
 ## Вехи и критерии перехода
 
 1. **Phase 1 → Phase 2 — достигнута.** `docker compose up --build` поднимает PostgreSQL, Backend и Frontend, healthchecks проходят (CI run `52111903446`); Alembic применяет `0001_baseline` к PostgreSQL; Backend/Frontend проходят lint, типы, тесты и сборку; CI-workflow проверен удалённым запуском; README актуален.
-2. **Phase 2 → Phase 3 — достигнута.** Миграция `0002_initial_schema` создаёт предметную и служебную схему с ограничениями; PostgreSQL-интеграционные тесты (57 passed на PostgreSQL 17.9 локально, включая downgrade/re-upgrade и `compare_metadata == []`) зелёные; `DATABASE_SCHEMA.md` с ER-диаграммой соответствует миграции. Удалённый CI для `2af4907` не подтверждён из-за недоступности GitHub API (`404`).
+2. **Phase 2 → Phase 3 — достигнута.** Миграция `0002_initial_schema` создаёт предметную и служебную схему с ограничениями; PostgreSQL-интеграционные тесты (57 passed на PostgreSQL 17.9 локально, включая downgrade/re-upgrade и `compare_metadata == []`) зелёные; `DATABASE_SCHEMA.md` с ER-диаграммой соответствует миграции. Удалённый CI run `52320270124` (`21513aa`) — success по всем трём job, включая `Compose smoke check`; промежуточный `2af4907` падал на `Tests`, исправления вошли в `21513aa`.
 3. **Phase 3 → Phase 4.** Импорт, claims/evidence с провенансом, Review Queue, дубликаты и официальный импорт MIT подтверждены тестами либо ограничение честно задокументировано.
 4. **Phase 4–5.** Explorer/Profile/Compare и аналитика работают на данных, проходят эталонные тесты, не содержат вероятностей поступления, рейтингов и причинных трактовок.
 5. **Phase 6 → Phase 7.** Все страницы и визуализации работают на API, ECharts-графики имеют обязательные метаданные, E2E и адаптивность проверены.
@@ -34,7 +34,7 @@
 
 ## Текущие известные ограничения
 
-- Локальное окружение без Docker: PostgreSQL-тесты Phase 2 выполнены на временном переносном PostgreSQL 17.9; `compose-smoke` проверяется в CI. Удалённый CI для коммитов Phase 2 не подтверждён: GitHub API репозитория отвечает `404` без аутентификации.
+- Локальное окружение без Docker: PostgreSQL-тесты выполнены на временном переносном PostgreSQL 17.9; `Compose smoke check` подтверждён в удалённом CI run `52320270124` и `52321797681`. Промежуточный коммит `2af4907` (run `52318534030`) остаётся «красным» на `Backend checks / Tests`; исправления тестов вошли в `21513aa`.
 - Playwright E2E с реальными браузерами пока не запускался; проверена только конфигурация (`npx playwright test --list`).
 - Схема БД Phase 2 и admin-контур источников/снимков/аудита P3-T1 готовы; публичные API-ресурсы, автоматический сбор, импорт, Verification Engine, Review Queue и аналитика появятся в последующих задачах/фазах.
 - Административный контур P3-T1: одна роль `admin`, stateless HMAC-токены без серверного отзыва, без rate limiting; сырые снимки хранятся локально в `RAW_STORAGE_DIR`.
