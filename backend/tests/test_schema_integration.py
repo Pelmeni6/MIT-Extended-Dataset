@@ -354,12 +354,14 @@ def test_claim_delete_cascades_evidence_and_source_delete_is_restricted(
     claim = add_claim(db_session, person)
     source = add_source(db_session, "cascade")
     evidence = add_evidence(db_session, claim, source)
+    evidence_id = evidence.id
+    source_id = source.id
     db_session.commit()
 
     db_session.delete(claim)
     db_session.commit()
-    assert db_session.get(Evidence, evidence.id) is None
-    assert db_session.get(Source, source.id) is not None
+    assert db_session.get(Evidence, evidence_id) is None
+    assert db_session.get(Source, source_id) is not None
 
     claim_2 = add_claim(db_session, person)
     add_evidence(db_session, claim_2, source)
@@ -424,6 +426,7 @@ def test_admission_outcome_constraints_and_cascade(db_session: Session) -> None:
     )
     db_session.add(outcome)
     db_session.commit()
+    outcome_id = outcome.id
 
     duplicate_claim_outcome = AdmissionOutcome(
         person_id=person.id,
@@ -448,17 +451,16 @@ def test_admission_outcome_constraints_and_cascade(db_session: Session) -> None:
         db_session.flush()
     db_session.rollback()
 
-    db_session.execute(
-        text("UPDATE admission_outcomes SET admission_status = 'maybe' WHERE id = :id"),
-        {"id": outcome.id},
-    )
     with pytest.raises(DBAPIError):
-        db_session.flush()
+        db_session.execute(
+            text("UPDATE admission_outcomes SET admission_status = 'maybe' WHERE id = :id"),
+            {"id": outcome_id},
+        )
     db_session.rollback()
 
     db_session.delete(person)
     db_session.commit()
-    assert db_session.get(AdmissionOutcome, outcome.id) is None
+    assert db_session.get(AdmissionOutcome, outcome_id) is None
 
 
 def test_academic_records_allow_nullable_metrics_and_scales(db_session: Session) -> None:
@@ -561,12 +563,11 @@ def test_activities_catalog_and_person_activity_constraints(db_session: Session)
         db_session.flush()
     db_session.rollback()
 
-    db_session.execute(
-        text("UPDATE activities SET category = 'Not a category' WHERE id = :id"),
-        {"id": activity.id},
-    )
     with pytest.raises(DBAPIError):
-        db_session.flush()
+        db_session.execute(
+            text("UPDATE activities SET category = 'Not a category' WHERE id = :id"),
+            {"id": activity.id},
+        )
     db_session.rollback()
 
     person = add_person(db_session, "activities")
@@ -893,10 +894,12 @@ def test_official_cohorts_statistics_and_distributions(db_session: Session) -> N
         db_session.flush()
     db_session.rollback()
 
+    statistic_id = statistic.id
+    distribution_id = distribution.id
     db_session.delete(cohort)
     db_session.commit()
-    assert db_session.get(AdmissionStatistic, statistic.id) is None
-    assert db_session.get(AcademicDistribution, distribution.id) is None
+    assert db_session.get(AdmissionStatistic, statistic_id) is None
+    assert db_session.get(AcademicDistribution, distribution_id) is None
 
 
 def test_provenance_import_review_and_audit_tables(db_session: Session) -> None:

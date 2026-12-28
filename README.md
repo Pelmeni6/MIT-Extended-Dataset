@@ -6,11 +6,12 @@
 
 ## Текущий статус
 
-Репозиторий находится на этапе **Phase 1 — Foundation**: создан запускаемый каркас Backend, Frontend, PostgreSQL/Alembic и инфраструктуры. Предметных таблиц БД, бизнес-логики, сбора данных, аналитики и реальных профилей пока нет; MVP не готов. Фактический статус задач и проверок ведётся в [`Progress.MD`](Progress.MD).
+Репозиторий находится на этапе **Phase 2 — Database**: создан запускаемый каркас Backend, Frontend, PostgreSQL/Alembic и инфраструктуры, а миграция `0002_initial_schema` создаёт предметную и служебную схему БД. Бизнес-логики, сбора данных, импорта, API-ресурсов, аналитики, UI-страниц и реальных профилей пока нет; MVP не готов. Фактический статус задач и проверок ведётся в [`Progress.MD`](Progress.MD).
 
 - Целевой результат и критерии MVP: [`Spec.MD`](Spec.MD)
 - План по фазам и задачам: [`Plan.MD`](Plan.MD)
-- Архитектура (черновик): [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- Схема БД и ER-диаграмма: [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md)
+- Архитектура: [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - Дорожная карта: [`ROADMAP.md`](ROADMAP.md)
 - Правила разработки: [`AGENTS.md`](AGENTS.md)
 - Backend-детали: [`backend/README.md`](backend/README.md)
@@ -32,6 +33,7 @@
 ├── docker-compose.yml       # PostgreSQL + Backend + Frontend, healthchecks, volume
 ├── .env.example             # Шаблон переменных окружения без секретов
 ├── Spec.MD / Plan.MD / Progress.MD
+├── DATABASE_SCHEMA.md       # таблицы, ограничения, ER-диаграмма Phase 2
 ├── ARCHITECTURE.md / ROADMAP.md / AGENTS.md
 └── README.md
 ```
@@ -78,7 +80,7 @@
 
    Команда `docker compose down -v` также удаляет volume с данными PostgreSQL — используйте её только осознанно.
 
-При старте контейнера Backend сначала выполняется `alembic upgrade head` (пока это пустая базовая ревизия `0001_baseline`), затем запускается Uvicorn. Compose ждёт готовности PostgreSQL (`pg_isready`), затем Backend (`/health/ready`), затем Frontend (HTTP 200 на `/`).
+При старте контейнера Backend сначала выполняется `alembic upgrade head` (ревизия `0002_initial_schema` создаёт все таблицы Phase 2), затем запускается Uvicorn. Compose ждёт готовности PostgreSQL (`pg_isready`), затем Backend (`/health/ready`), затем Frontend (HTTP 200 на `/`).
 
 ## Локальный запуск Backend
 
@@ -125,6 +127,7 @@ npm run dev
 | `POSTGRES_DB` | Имя базы данных |
 | `POSTGRES_PORT` | Публикуемый порт PostgreSQL на хосте |
 | `DATABASE_URL` | Строка подключения SQLAlchemy/psycopg для локального Backend и Alembic; в Compose Backend использует хост `db` |
+| `TEST_DATABASE_URL` | Отдельная тестовая PostgreSQL-БД для интеграционных тестов Pytest; без неё они пропускаются |
 | `APP_ENV` | Окружение приложения (по умолчанию `development`) |
 | `BACKEND_PORT` | Публикуемый порт Backend в Compose |
 | `CORS_ORIGINS` | Список явных origin через запятую; wildcard `*` запрещён |
@@ -141,7 +144,7 @@ Backend (из `backend/`):
 | `.\.venv\Scripts\python.exe -m ruff check .` | Линтер Ruff |
 | `.\.venv\Scripts\python.exe -m ruff format --check .` | Проверка форматирования Ruff |
 | `.\.venv\Scripts\python.exe -m mypy` | Проверка типов mypy (strict) |
-| `.\.venv\Scripts\python.exe -m pytest` | Модульные тесты Pytest (health, конфигурация, БД-проверка, Alembic) |
+| `.\.venv\Scripts\python.exe -m pytest` | Pytest: модульные тесты и PostgreSQL-интеграция при заданной `TEST_DATABASE_URL` (иначе интеграционные тесты пропускаются) |
 | `.\.venv\Scripts\python.exe -m alembic heads` | Проверка ревизий Alembic |
 | `.\.venv\Scripts\python.exe -m alembic upgrade head` | Применение миграций к PostgreSQL из `DATABASE_URL` |
 | `.\.venv\Scripts\python.exe -m alembic upgrade head --sql` | Генерация SQL offline-режима |
@@ -161,17 +164,17 @@ Frontend (из `frontend/`):
 
 В [`.github/workflows/ci.yml`](.github/workflows/ci.yml) описаны три job:
 
-- `backend` — установка по `requirements.lock`, Ruff, mypy, Pytest.
+- `backend` — PostgreSQL-сервис `postgres:17-alpine`, установка по `requirements.lock`, Ruff, mypy, Pytest (включая интеграционные тесты схемы на реальной тестовой БД).
 - `frontend` — `npm ci`, ESLint, Prettier, typecheck, Vitest, production-сборка.
-- `compose-smoke` — `docker compose up -d --build --wait`, проверка `/health/live`, `/health/ready`, заголовка Frontend и `alembic current`, затем остановка стека.
+- `compose-smoke` — `docker compose up -d --build --wait`, проверка `/health/live`, `/health/ready`, заголовка Frontend и `alembic current` (`0002_initial_schema`), затем остановка стека.
 
 Workflow не использует секреты: для smoke-проверки берётся `.env.example` с локальной заглушкой. Фактический статус удалённого запуска и всех проверок фиксируется в [`Progress.MD`](Progress.MD).
 
 ## Ограничения текущего этапа
 
-- Phase 1 — только каркас: нет предметных таблиц, API-ресурсов `/api/v1`, импорта, аналитики, Explorer/Profile/Compare и Admin Console.
+- Phase 2 добавляет схему БД, но не бизнес-логику: API-ресурсов `/api/v1`, импорта, Review Queue, аналитики, Explorer/Profile/Compare и Admin Console пока нет.
 - ECharts закреплён в зависимостях, но графиков ещё нет; Frontend не содержит выдуманных метрик.
-- E2E Playwright требует установленных браузеров; в окружении подготовки каркаса они не устанавливались.
-- В окружении подготовки каркаса отсутствовали Docker и PostgreSQL, поэтому запуск Compose и применение миграций к реальному PostgreSQL не подтверждены локально; см. `Progress.MD` и CI.
+- E2E Playwright требует установленных браузеров; в окружении подготовки они не устанавливались.
+- Docker Compose недоступен в локальном окружении подготовки; PostgreSQL-миграция и интеграционные тесты проверяются на отдельной тестовой БД (в CI — сервис PostgreSQL), а Compose smoke — в CI.
 - Реальные данные не собирались и не импортировались; синтетические данные в репозиторий не добавлялись.
 - Английский язык публичного интерфейса — принятое допущение A2 из `Spec.MD`; документация ведётся на русском.

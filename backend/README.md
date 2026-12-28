@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI-каркас MIT Extended Dataset (Phase 1, P1-T2 и backend-часть P1-T6).
+FastAPI + SQLAlchemy 2.x + Alembic backend MIT Extended Dataset (Phase 1–2).
 
 ## Установка
 
@@ -30,7 +30,7 @@ Health endpoints:
 
 ## Миграции
 
-Alembic настроен на `DATABASE_URL` из окружения или корневого `.env`. В каталоге `backend/`:
+Alembic настроен на `DATABASE_URL` из окружения или корневого `.env`, а модели SQLAlchemy импортируются из `app.models`. В каталоге `backend/`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
@@ -38,7 +38,10 @@ Alembic настроен на `DATABASE_URL` из окружения или ко
 .\.venv\Scripts\python.exe -m alembic upgrade head --sql
 ```
 
-Первая ревизия `0001_baseline` пустая: предметные таблицы появятся в Phase 2. При запуске Backend в Docker Compose миграции применяются перед стартом Uvicorn.
+- `0001_baseline` — пустая базовая ревизия Phase 1.
+- `0002_initial_schema` — полная предметная и служебная схема Phase 2: 22 таблицы, нативные enum-типы, UUID, FK, уникальные/check-ограничения, индексы и JSONB только для вариативных данных. Описание — в корневом [`DATABASE_SCHEMA.md`](../DATABASE_SCHEMA.md).
+
+При запуске Backend в Docker Compose миграции применяются перед стартом Uvicorn.
 
 ## Проверки
 
@@ -49,3 +52,5 @@ Alembic настроен на `DATABASE_URL` из окружения или ко
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -c "from app.main import app; print(app.title, app.version)"
 ```
+
+Интеграционные тесты схемы требуют отдельную реальную PostgreSQL-базу и переменную `TEST_DATABASE_URL` (пример — в корневом `.env.example`). Без `TEST_DATABASE_URL` эти тесты явно пропускаются (`skipped`), а модульные проверки выполняются. В CI job `backend` поднимает сервис `postgres:17-alpine` и задаёт `TEST_DATABASE_URL`; тесты проверяют миграцию `upgrade`/`downgrade`/повторный `upgrade`, соответствие моделей миграции, CRUD, каскады, ограничения и `NULL`-семантику на реальном PostgreSQL.
