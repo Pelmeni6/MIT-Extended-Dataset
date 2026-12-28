@@ -2,19 +2,19 @@
 
 | Поле | Значение |
 |---|---|
-| Дата обновления | 2026-12-27 |
+| Дата обновления | 2026-12-28 |
 | Основание | [`Plan.MD`](Plan.MD), [`Spec.MD`](Spec.MD) |
 | Фактический статус и проверки | [`Progress.MD`](Progress.MD) — единственный источник истины о прогрессе |
-| Текущая фаза | Phase 1 — Foundation (артефакты готовы; выходные проверки в Docker/CI ожидают подтверждения) |
-| MVP | Не готов; AC-01…AC-15 не подтверждены |
+| Текущая фаза | Phase 1 — Foundation завершена; Phase 2 — Database (следующая задача P2-T1) |
+| MVP | Не готов; подтверждён 1 из 15 критериев (AC-01) |
 
 ## Обзор фаз
 
-| Фаза | Цель | Задачи | Статус на 2026-12-27 | Результат / примечание |
+| Фаза | Цель | Задачи | Статус на 2026-12-28 | Результат / примечание |
 |---|---|---|---|---|
 | Phase 0 — Planning & Audit | Аудит репозитория и планирование | P0-T1…P0-T2 (2) | Завершена | Созданы `Spec.MD`, `Plan.MD`, `Progress.MD` |
-| Phase 1 — Foundation | Запускаемый каркас Frontend + Backend + PostgreSQL + Docker + CI-заготовка | P1-T1…P1-T8 (8) | В работе: код и документация готовы, часть проверок заблокирована окружением | Backend/Frontend каркасы, Alembic, Compose/Dockerfiles, инструменты качества, CI-workflow, README/ARCHITECTURE/AGENTS/ROADMAP созданы. Локально не запускались Docker Compose, PostgreSQL и удалённый CI |
-| Phase 2 — Database | Полная схема БД, миграции, ограничения, ER-документ | P2-T1…P2-T7 (7) | Не начата | Ожидает подтверждения выхода Phase 1 |
+| Phase 1 — Foundation | Запускаемый каркас Frontend + Backend + PostgreSQL + Docker + CI-заготовка | P1-T1…P1-T8 (8) | Завершена | Каркасы, Compose/Dockerfiles, Alembic, инструменты качества, CI и документация готовы; GitHub Actions run `52111903446` — success; AC-01 подтверждён |
+| Phase 2 — Database | Полная схема БД, миграции, ограничения, ER-документ | P2-T1…P2-T7 (7) | В работе (0/7) | Следующая задача — P2-T1; нужны интеграционные тесты на PostgreSQL в CI |
 | Phase 3 — Data Infrastructure | Реестр источников, импорт CSV/JSON/HTML/PDF, claims/evidence, Review Queue, дубликаты, официальный импорт MIT | P3-T1…P3-T8 (8) | Не начата | Ожидает Phase 2; реальные источники ещё не проверялись |
 | Phase 4 — Applicant Explorer | API поиска/профиля/сравнения и базовые страницы Explorer/Profile | P4-T1…P4-T6 (6) | Не начата | Ожидает Phase 3 |
 | Phase 5 — Analytics | Аналитические сервисы и API с методологией, `N`, пропусками, экспортом CSV | P5-T1…P5-T7 (7) | Не начата | Ожидает Phase 4 |
@@ -25,7 +25,7 @@
 
 ## Вехи и критерии перехода
 
-1. **Phase 1 → Phase 2.** `docker compose up --build` поднимает PostgreSQL, Backend и Frontend, healthchecks проходят; Alembic применяет `0001_baseline` к PostgreSQL; Backend/Frontend проходят lint, типы, тесты и сборку; CI-workflow проверен удалённым запуском; README актуален.
+1. **Phase 1 → Phase 2 — достигнута.** `docker compose up --build` поднимает PostgreSQL, Backend и Frontend, healthchecks проходят (CI run `52111903446`); Alembic применяет `0001_baseline` к PostgreSQL; Backend/Frontend проходят lint, типы, тесты и сборку; CI-workflow проверен удалённым запуском; README актуален.
 2. **Phase 2 → Phase 3.** Миграции создают предметную схему и ограничения; тесты на PostgreSQL зелёные; `DATABASE_SCHEMA.md` с ER-диаграммой соответствует миграциям.
 3. **Phase 3 → Phase 4.** Импорт, claims/evidence с провенансом, Review Queue, дубликаты и официальный импорт MIT подтверждены тестами либо ограничение честно задокументировано.
 4. **Phase 4–5.** Explorer/Profile/Compare и аналитика работают на данных, проходят эталонные тесты, не содержат вероятностей поступления, рейтингов и причинных трактовок.
@@ -34,7 +34,7 @@
 
 ## Текущие известные ограничения
 
-- Docker и PostgreSQL отсутствуют в окружении подготовки Phase 1, поэтому Compose и реальное применение миграций не проверены локально.
-- E2E Playwright требует установки браузеров; в Phase 1 проверена только конфигурация (`npx playwright test --list`).
-- GitHub Actions workflow создан, но удалённый запуск не подтверждён (изменения не отправлены в `origin`).
+- Локальное окружение без Docker/PostgreSQL: Compose и PostgreSQL проверяются через GitHub Actions; для Phase 2 необходимы интеграционные тесты на PostgreSQL в CI.
+- Playwright E2E с реальными браузерами пока не запускался; проверена только конфигурация (`npx playwright test --list`).
 - Предметные таблицы, API-ресурсы, сбор данных и аналитика появятся в последующих фазах.
+- Worktree Phase 1 оставлены до отдельного согласия на удаление.
