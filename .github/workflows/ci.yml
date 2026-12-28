@@ -24,6 +24,22 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: mit_extended_test
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: mit_extended_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mit_extended_test -d mit_extended_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://mit_extended_test:test_password@localhost:5432/mit_extended_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -117,7 +133,7 @@ jobs:
           curl -fsS http://127.0.0.1:3000 | grep -q "MIT EXTENDED DATASET"
           alembic_current="$(docker compose exec -T backend alembic current)"
           echo "$alembic_current"
-          echo "$alembic_current" | grep -q "0001_baseline"
+          echo "$alembic_current" | grep -q "0002_initial_schema"
 
       - name: Show container status
         if: always()
